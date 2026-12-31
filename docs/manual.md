@@ -4,6 +4,7 @@ Tokens and time per Linear project, issue and day, from the coding agent logs an
 
 ## Use
 
+    python3 setup.py                                # which agents are here and connected
     python3 tracker.py report --by linear           # by Linear project
     python3 tracker.py report --days 7              # by folder project
     python3 tracker.py report --by day,project
@@ -84,7 +85,7 @@ Each moment counts for one project at most, so the total is never more than the 
 
 Every new Claude Code session on this Mac asks which Linear project it is for. The answer is saved by session ID with the project's Linear ID, and all of that session's tokens count there, past ones included.
 
-- The hook and its data are in `~/.claude/linear-project/`. To set it up, see [hooks/README.md](../hooks/README.md). It is switched on by the two `hooks` entries in `~/.claude/settings.json`; remove those to stop the question.
+- The hook and its data are in `~/.claude/linear-project/`. `python3 setup.py on` connects the agents on this Mac, and `python3 setup.py off` stops the question again. See [setup.md](setup.md) and [hooks/README.md](../hooks/README.md).
 - OMP and OpenCode ask when you send a session's first message, in a list you can type to search. OMP waits for your answer; OpenCode keeps working meanwhile. Esc skips the question.
 - Codex has no question list, so a Mac window asks, for up to 2 minutes. Codex runs it only after you choose "Trust all and continue" once, when it says "Hooks need review".
 - One-off runs (`omp -p`, `opencode run`, `codex exec`) and sub-agents don't ask.

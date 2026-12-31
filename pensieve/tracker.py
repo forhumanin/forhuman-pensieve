@@ -31,17 +31,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
-import garmin
+import agents
 import attention
 import calls
+import garmin
 import linear
 import worktime
-from agents.claude import scan_claude
-from agents.codex import codex_gaps, scan_codex
 from agents.common import FIELDS, UNREADABLE
-from agents.omp import scan_omp
-from agents.opencode import scan_opencode
-from agents.t3 import scan_t3
 from paths import DATA
 
 HERE = Path(__file__).resolve().parent
@@ -170,19 +166,15 @@ def scan(db, args):
     machine = socket.gethostname().split(".")[0]
     bad, warnings = 0, []
     with db:
-        for name, work in (("Claude Code", lambda: scan_claude(db, args.claude, machine)),
-                           ("OpenCode", lambda: scan_opencode(db, args.opencode, machine)),
-                           ("OMP", lambda: scan_omp(db, args.omp, machine)),
-                           ("Codex", lambda: scan_codex(db, args.codex, machine)),
-                           ("T3 Code", lambda: scan_t3(db, args.t3))):
+        for name, one in agents.every().items():
             try:
-                bad += work() or 0
+                bad += one.scan(db, getattr(args, name) or str(Path(args.home) / one.LOGS), machine) or 0
+                warnings += one.warnings(db) if hasattr(one, "warnings") else []
             except (sqlite3.Error, OSError) + UNREADABLE as e:  # one agent's new format must not stop the others
-                warnings.append("%s could not be read: %s: %s" % (name, type(e).__name__, e))
+                warnings.append("%s could not be read: %s: %s" % (one.NAME, type(e).__name__, e))
         map_folders(db, args.config)
         load_linear(db, args.linear)
         linear.load_hand(db, args.linear)
-        warnings += codex_gaps(db)
     if bad:
         warnings.append("%d log lines could not be read" % bad)
     return warnings
@@ -728,12 +720,10 @@ def parser():
     p.add_argument("--db", default=str(DATA / "usage.db"))
     p.add_argument("--health-db", default=str(DATA / "health.db"))
     p.add_argument("--config", default=str(DATA / "projects.json"))
-    p.add_argument("--claude", default=str(HOME / ".claude" / "projects"))
     p.add_argument("--linear", default=str(HOME / ".claude" / "linear-project"))
-    p.add_argument("--opencode", default=str(HOME / ".local/share/opencode/opencode.db"))
-    p.add_argument("--omp", default=str(HOME / ".omp/agent/sessions"))
-    p.add_argument("--codex", default=str(HOME / ".codex"))
-    p.add_argument("--t3", default=str(HOME / ".t3/userdata/statev2.sqlite"))
+    p.add_argument("--home", default=str(HOME), help="where to look for the logs of every agent")
+    for name, one in agents.every().items():
+        p.add_argument("--" + name, help="where the logs of %s are, if not in ~/%s" % (one.NAME, one.LOGS))
     p.set_defaults(garmin_url=garmin.BASE_URL, garmin_keychain=garmin.KEYCHAIN, linear_url=linear.URL, linear_keychain=linear.KEYCHAIN)  # changed only by the tests
     return p
 

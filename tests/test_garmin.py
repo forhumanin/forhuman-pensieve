@@ -293,7 +293,7 @@ class Garmin(unittest.TestCase):
         args = tracker.parser().parse_args([
             "serve", "--port", "0", "--db", str(root / "u.db"), "--time-db", str(root / "t.db"), "--activity-every", "0", "--config", str(root / "p.json"),
             "--claude", str(root), "--opencode", str(root / "none.db"), "--codex", str(root), "--omp", str(root / "omp"), "--t3", str(root / "t3.db"),
-            "--linear", str(root), "--health-db", str(self.path), "--garmin-every", "0.005"])
+            "--linear", str(root), "--home", str(root), "--health-db", str(self.path), "--garmin-every", "0.005"])
         args.garmin_url, args.garmin_keychain = self.fake.url, KEYCHAIN
         client = g.Client
         fast = mock.patch.object(tracker.garmin, "Client", side_effect=lambda key, base: client(key, base, pause=0))

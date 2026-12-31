@@ -1,20 +1,22 @@
 # The project question
 
-These make each agent ask, once per session, which Linear project it is for. Do step 1 first, then the agents you use. Run the commands in this `hooks` folder.
+These files make each agent ask, once per session, which Linear project it is for. `python3 ../pensieve/setup.py on` puts them in place, and `off` takes them away again.
 
-## 1. For every agent
+| Agent | What is added | How it asks |
+|---|---|---|
+| Claude Code | The entries in `claude-code/settings.json`, to `~/.claude/settings.json` | In the chat |
+| Codex | The entry in `codex/hooks.json`, to `~/.codex/hooks.json` | In a Mac window. Codex asks once whether to trust it. |
+| OMP | `omp/linear-project.ts`, to `~/.omp/agent/extensions/` | In the terminal |
+| OpenCode | `opencode/linear-project/`, to `~/.config/opencode/plugins/` | In the terminal |
+| All of them | `hook.py`, to `~/.claude/linear-project/` | Keeps the list and the answers |
 
-Save a Linear key first, so there is a list to choose from: `python3 ../pensieve/linear.py key`. Then:
+## Another agent
+
+If it can run something when a session starts, two commands are enough:
 
 ```bash
-mkdir -p ~/.claude/linear-project && cp hook.py ~/.claude/linear-project/
+/usr/bin/python3 ~/.claude/linear-project/hook.py choices SESSION_ID FOLDER
+/usr/bin/python3 ~/.claude/linear-project/hook.py set SESSION_ID KEY FOLDER
 ```
 
-## 2. Per agent
-
-- **Claude Code:** add the two entries in `claude-code/settings.json` to the `hooks` part of `~/.claude/settings.json`. Keep what is already there.
-- **Codex:** copy `codex/hooks.json` to `~/.codex/hooks.json`, or add its entry if you have that file. Start Codex and choose "Trust all and continue" once.
-- **OMP:** copy `omp/linear-project.ts` to `~/.omp/agent/extensions/`.
-- **OpenCode:** copy the folder `opencode/linear-project` to `~/.config/opencode/plugins/`.
-
-Start a new session to try it. To stop an agent asking, remove what you added for it.
+The first prints the projects to offer as JSON, or `[]` when there is nothing to ask. The second saves the answer. `SESSION_ID` must be the same id that the agent writes in its logs. Then add the agent to `AGENTS` in `pensieve/setup.py`.

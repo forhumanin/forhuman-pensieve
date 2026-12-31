@@ -39,7 +39,7 @@ class Time(unittest.TestCase):
             json.dumps(dict(session=s, id=i, key="", name=n)) + "\n" for s, i, n in (("a", "ua", "Alpha"), ("b", "ub", "Beta"))))
         self.args = t.parser().parse_args([
             "serve", "--db", str(self.root / "u.db"), "--time-db", str(self.root / "t.db"), "--config", str(self.root / "p.json"),
-            "--claude", str(self.logs), "--opencode", str(self.root / "none.db"), "--codex", str(self.root), "--omp", str(self.root / "omp"), "--t3", str(self.root / "t3.db"), "--linear", str(self.linear),
+            "--claude", str(self.logs), "--opencode", str(self.root / "none.db"), "--codex", str(self.root), "--omp", str(self.root / "omp"), "--t3", str(self.root / "t3.db"), "--linear", str(self.linear), "--home", str(self.root),
             "--health-db", str(self.root / "h.db"), "--port", "0", "--garmin-every", "0", "--activity-every", "0"])
         self.usage, self.db = t.connect(self.args.db), w.connect(self.args.time_db)
         self.addCleanup(self.usage.close)

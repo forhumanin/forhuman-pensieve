@@ -9,6 +9,8 @@ import linear
 import worktime
 from agents.common import FIELDS, UNREADABLE, UPSERT, age, new_lines
 
+NAME = "Claude Code"
+LOGS = ".claude/projects"
 
 
 def claude_row(line, path, offset, machine):
@@ -97,7 +99,7 @@ def add_background(db, machine):
                         session, model, ts, folder, *share))
 
 
-def scan_claude(db, root, machine):
+def scan(db, root, machine):
     bad = changed = 0
     for path in sorted(Path(root).glob("**/*.jsonl")):
         born = None

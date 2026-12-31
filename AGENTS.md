@@ -1,5 +1,7 @@
 # Rules for coding agents
 
+**Asked to set up Pensieve for someone?** Follow `docs/setup.md`. The rules below are for changing the code.
+
 Read `docs/architecture.md` before changing code. `docs/theory-of-change.md` says what the project is for.
 
 - Run `python3 -m unittest discover tests` from the top folder after every change. It must work with macOS's `/usr/bin/python3` (3.9) and no packages.

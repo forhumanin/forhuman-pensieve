@@ -38,7 +38,7 @@ class Tracker(unittest.TestCase):
         self.args = t.parser().parse_args([
             "scan", "--db", str(self.root / "u.db"), "--config", str(self.root / "p.json"),
             "--claude", str(self.logs), "--opencode", str(self.root / "none.db"), "--codex", str(self.root), "--omp", str(self.root / "omp"), "--t3", str(self.root / "t3.db"),
-            "--linear", str(self.root / "linear")])
+            "--linear", str(self.root / "linear"), "--home", str(self.root)])
         self.db = t.connect(self.args.db)
         self.addCleanup(self.db.close)
 
