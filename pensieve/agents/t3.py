@@ -3,9 +3,11 @@ import json
 import sqlite3
 from pathlib import Path
 
+NAME = "T3 Code"
+LOGS = ".t3/userdata/statev2.sqlite"
 
 
-def scan_t3(db, path):
+def scan(db, path, machine):
     """T3 Code runs other agents, whose own logs are counted already. Only note which sessions are its own."""
     if not Path(path).exists():
         return

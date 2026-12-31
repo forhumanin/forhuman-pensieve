@@ -16,7 +16,7 @@ Run by hand, and by those two:
   hook.py add P-ENG-12 UUID "Name"    add a project to projects.json, or rename it
 
 sessions.jsonl gets one line per event, and the last line for a session wins.
-projects.json and linear.json are kept up to date by the personal tracker (linear.py there).
+projects.json and linear.json are kept up to date by Pensieve (linear.py there).
 """
 import json
 import os
@@ -31,7 +31,9 @@ NONE = {"id": "none", "key": "", "name": "No project"}
 
 
 def projects():
-    return json.loads((HERE / "projects.json").read_text())
+    """Empty until a Linear key is saved. Then nothing is asked, because there is nothing to choose from."""
+    path = HERE / "projects.json"
+    return json.loads(path.read_text()) if path.exists() else []
 
 
 def records():
@@ -94,6 +96,8 @@ If their request is clearly for one of the open issues below, put this on a line
 
 
 def start(d):
+    if not projects():
+        return
     done = records()
     mine = done.get(d["session_id"])
     if mine and mine["id"]:
@@ -143,7 +147,9 @@ If the user means a new project, offer to create it in Linear first. If you can'
 
 
 def choices(session, cwd):
-    """[] if the session has a project. Otherwise all open projects, those last used in this folder first."""
+    """[] if the session has a project, or there is none to choose. Otherwise all open projects, those last used in this folder first."""
+    if not projects():
+        return []
     done = records()
     mine = done.get(session)
     if mine and mine["id"]:

@@ -5,7 +5,8 @@ from pathlib import Path
 
 from agents.common import UNREADABLE, UPSERT, age, agent_said, agent_used, moment, new_lines, tool_answered, you_sent
 
-
+NAME = "Codex"
+LOGS = ".codex"
 CODEX_LINES = (b'"session_meta"', b'"turn_context"', b'"token_usage_record"', b'"token_count"', b'"user_message"', b'"agent_message"',
                b'"function_call', b'"mcp_tool_call_end"', b'"web_search_call"')
 
@@ -41,7 +42,7 @@ def codex_event(db, d, p, session, since, yours, born):
         tool_answered(db, "codex:" + p["call_id"], output.get("content") if isinstance(output, dict) else output)
 
 
-def scan_codex(db, home, machine):
+def scan(db, home, machine):
     """Codex logs, which hold one token_usage_record per finished request."""
     bad = 0
     for path in sorted(p for d in ("sessions", "archived_sessions") for p in (Path(home) / d).glob("**/*.jsonl")):
@@ -58,7 +59,7 @@ def scan_codex(db, home, machine):
                 if d["type"] in ("session_meta", "turn_context"):
                     keep["cwd"] = p.get("cwd") or keep["cwd"]
                 elif p.get("type") == "token_count" and p.get("info") and keep["stamp"] != "counted":
-                    keep["stamp"] = "uncounted"  # used tokens without a record, see codex_gaps
+                    keep["stamp"] = "uncounted"  # used tokens without a record, see warnings
                 elif d["type"] == "token_usage_record":
                     u, stamp = p["usage"], d["timestamp"]
                     cached, written = u["cached_input_tokens"], u.get("cache_write_input_tokens") or 0
@@ -75,7 +76,7 @@ def scan_codex(db, home, machine):
     return bad
 
 
-def codex_gaps(db):
+def warnings(db):
     """Older Codex versions logged only running totals, which aren't counted. Say so."""
     n = db.execute("SELECT count(*) FROM files WHERE stamp='uncounted'").fetchone()[0]
     return ["%d Codex sessions are from an older Codex version, and are not counted" % n] if n else []

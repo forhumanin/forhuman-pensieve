@@ -17,22 +17,34 @@ It shows what you put in. Showing what came back is the next step. The [theory o
 
 ## Start
 
-You need a Mac with Python 3 (`xcode-select --install` adds it).
+You need a Mac with Python 3 (`xcode-select --install` adds it). There is nothing else to install.
+
+**Let your agent do it.** Paste this into Claude Code, Codex, OpenCode, OMP or any other agent that can run commands:
+
+> Set up Pensieve for me from https://github.com/forhumanin/forhuman-pensieve. Follow docs/setup.md, and ask me before you change my settings.
+
+**Or do it yourself:**
 
 ```bash
 git clone https://github.com/forhumanin/forhuman-pensieve.git
 cd forhuman-pensieve/pensieve
-python3 tracker.py serve
+python3 setup.py on           # connect the agents on this Mac
+python3 linear.py key         # paste a read-only Linear key
+python3 tracker.py login-on   # keep it running
 ```
 
-Open http://127.0.0.1:4777. Your existing agent logs are counted straight away. Then, in this order:
+Open http://127.0.0.1:4777. Your existing logs are counted straight away. [Setting up](docs/setup.md) explains each step, the watch and how to undo it. The [manual](docs/manual.md) covers everything else.
 
-1. **Linear:** run `python3 linear.py key` and paste a read-only key.
-2. **The project question:** follow [hooks/README.md](hooks/README.md).
-3. **Garmin,** if you have one: run `python3 garmin.py key`.
-4. **Always on:** stop `serve` with Ctrl+C, then run `python3 tracker.py login-on`.
+## Which agents work
 
-The [manual](docs/manual.md) covers everything else.
+| Agent | Tokens, hours, issues | Asks for the project |
+|---|---|---|
+| Claude Code | Yes | Yes |
+| Codex | Yes, so far tested with made-up logs only | Yes |
+| OpenCode | Yes | Yes |
+| OMP | Yes | Yes |
+| T3 Code | Through the agents it runs | Through them |
+| Yours | [One file adds it](docs/architecture.md#adding-an-agent) | [Two commands](hooks/README.md#another-agent) |
 
 ## Your data
 

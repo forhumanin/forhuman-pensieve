@@ -6,6 +6,8 @@ from pathlib import Path
 import linear
 from agents.common import UNREADABLE, UPSERT, age, agent_said, agent_used, moment, new_lines, tool_answered, you_sent
 
+NAME = "OMP"
+LOGS = ".omp/agent/sessions"
 
 
 def omp_message(db, d, m, session, born, helper):
@@ -21,7 +23,7 @@ def omp_message(db, d, m, session, born, helper):
         tool_answered(db, "omp:" + str(m.get("toolCallId")), m.get("content"))
 
 
-def scan_omp(db, root, machine):
+def scan(db, root, machine):
     """OMP logs: <folder>/<time>_<session>.jsonl, with sub-agents in <folder>/<time>_<session>/."""
     bad = 0
     for path in sorted(Path(root).glob("*/**/*.jsonl")):

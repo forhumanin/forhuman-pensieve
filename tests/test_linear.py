@@ -51,7 +51,7 @@ class Base(unittest.TestCase):
         linear.save(self.folder, dict(linear.EMPTY, projects=[project("p1", "P-T-1", "One"), project("p2", "P-T-2", "Two")], issues=[
             issue("i1", "T-1"), issue("i2", "T-2"), issue("i3", "T-3", "p2", old=["OLD-3"]),
             issue("i4", "T-4", type="completed", completed=stamp(at(9)), due="2026-12-30")]))
-        self.args = tracker.parser().parse_args(["scan", "--linear", str(self.folder), "--claude", str(self.logs)] + [
+        self.args = tracker.parser().parse_args(["scan", "--linear", str(self.folder), "--claude", str(self.logs), "--home", str(self.dir)] + [
             x for k in ("db", "time-db", "health-db", "config", "opencode", "omp", "codex", "t3") for x in ("--" + k, str(self.dir / k))])
         self.count = 0
 

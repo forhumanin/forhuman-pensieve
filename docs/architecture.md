@@ -30,7 +30,8 @@ flowchart LR
 | `pensieve/attention.py` | Works out which projects need you today, and which have no plan |
 | `pensieve/paths.py` | Says where your data is kept |
 | `pensieve/dashboard.html` | The whole site |
-| `hooks/` | Makes each agent ask which project a session is for |
+| `pensieve/setup.py` | Connects the agents on a Mac to the project question, and undoes it |
+| `hooks/` | What it puts in place: makes each agent ask which project a session is for |
 
 ## Which agents are read
 
@@ -50,7 +51,7 @@ Not read yet: cloud sessions, chat apps, other agents and other computers.
 
 1. **Linear decides what a goal is.** Never keep a second list of goals. Linear is only read, never changed.
 2. **One request, one row.** Every row has an id from its log, so reading a log twice changes nothing. `usage` is the one table every agent fills.
-3. **Agents don't know about each other.** If one agent's log breaks, the others are still counted and the site shows a warning.
+3. **Agents don't know about each other.** Nothing outside an agent's own file may depend on it. If one agent's log breaks, the others are still counted and the site shows a warning.
 4. **Keep the facts, work out the rest.** Store what happened. Totals, projects and hours are worked out when asked, so a better rule also corrects the past.
 5. **Counts, never conversations.** Logs are read in full, but only counts, times, titles, folders and names are stored.
 6. **Data lives outside the code.** See `paths.py`. Keys live in the macOS Keychain.
@@ -60,7 +61,14 @@ Not read yet: cloud sessions, chat apps, other agents and other computers.
 
 ## Adding an agent
 
-Each agent is one file in `pensieve/agents/` with a `scan_...` function, listed in `scan()` in `tracker.py`. `omp.py` is a short one to start from. It fills these fields for each model request:
+Drop one file into `pensieve/agents/`. It is found by itself, so nothing else has to change. `omp.py` is a short one to start from. The file needs:
+
+- `NAME`: what the agent is called
+- `LOGS`: where its logs are, starting from the home folder
+- `scan(db, logs, machine)`: reads what is new, and returns how many lines it could not read. It must do nothing if the logs aren't there.
+- `warnings(db)`, only if needed: a list of things the person should know
+
+For each model request, `scan` fills these fields:
 
 | Field | Meaning |
 |---|---|

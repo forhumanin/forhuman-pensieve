@@ -6,6 +6,8 @@ from pathlib import Path
 import linear
 from agents.common import FIELDS, UPSERT, agent_said, agent_used, tool_answered, you_sent
 
+NAME = "OpenCode"
+LOGS = ".local/share/opencode/opencode.db"
 
 
 def opencode_message(db, m, d, session, helper):
@@ -23,7 +25,7 @@ def opencode_message(db, m, d, session, helper):
             tool_answered(db, call, state.get("content") or state.get("output"))
 
 
-def scan_opencode(db, path, machine):
+def scan(db, path, machine):
     """Per-message counts, plus one row per session for calls made outside messages."""
     if not Path(path).exists():
         return
