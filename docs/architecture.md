@@ -12,7 +12,7 @@ flowchart LR
     G["Garmin"]
     N["Linear"]
   end
-  L --> T["tracker.py"] --> U[("usage.db")]
+  L --> T["agents/"] --> U[("usage.db")]
   M --> W["worktime.py"] --> V[("time.db")]
   G --> H["garmin.py"] --> X[("health.db")]
   N --> I["linear.py"] --> J[("linear.json")]
@@ -21,7 +21,8 @@ flowchart LR
 
 | Part | What it does |
 |---|---|
-| `pensieve/tracker.py` | Reads agent logs, answers questions, serves the site, starts at login |
+| `pensieve/agents/` | One file per coding agent, which reads that agent's own logs. `common.py` holds what they share. |
+| `pensieve/tracker.py` | Runs those readers, answers questions, serves the site, starts at login |
 | `pensieve/worktime.py` | Works out your hours from messages, Mac activity and what you set by hand |
 | `pensieve/linear.py` | Copies projects, milestones and issues from Linear, and links sessions to issues |
 | `pensieve/garmin.py` | Copies health data from your own Garmin account |
@@ -59,7 +60,7 @@ Not read yet: cloud sessions, chat apps, other agents and other computers.
 
 ## Adding an agent
 
-Today, an agent is one `scan_...` function in `tracker.py`, listed in `scan()`. It fills these fields for each model request:
+Each agent is one file in `pensieve/agents/` with a `scan_...` function, listed in `scan()` in `tracker.py`. `omp.py` is a short one to start from. It fills these fields for each model request:
 
 | Field | Meaning |
 |---|---|
@@ -70,7 +71,7 @@ Today, an agent is one `scan_...` function in `tracker.py`, listed in `scan()`. 
 | `input`, `output`, `cache_read`, `cache_write` | Four separate counts. `input` leaves out the cached part, and `output` includes reasoning. |
 | `origin` | Which copy wins when a log holds the same request twice |
 
-Then it tells the tracker what happened in the conversation, with four functions that are the same for every agent:
+Then it tells the tracker what happened in the conversation, with four functions from `common.py` that are the same for every agent:
 
 | Function | When to call it |
 |---|---|
@@ -85,7 +86,7 @@ Every new agent needs a test with a small made-up log: a normal request, a repea
 
 ## Known debts, in the order to pay them
 
-1. **`tracker.py` does too much.** Move each agent into its own file under `pensieve/agents/`, then the server into another. No change in behaviour, and the tests must stay the same.
+1. **`tracker.py` still does too much.** Move the server into its own file. No change in behaviour, and the tests must stay the same.
 2. **Tests run only by hand.** Run them on every pull request.
 3. **Only `usage.db` has a version number.** Add one to the others before the first change to a table that people already have.
 4. **`dashboard.html` is one large file.** Split it when two people start to get in each other's way, not before.
