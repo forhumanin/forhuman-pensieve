@@ -1,0 +1,6 @@
+{
+  "containers": ["~/Code"],
+  "projects": {
+    "website": ["~/Code/site", "~/Code/site-images"]
+  }
+}

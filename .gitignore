@@ -1,0 +1,19 @@
+# Your own data. The app keeps it outside this folder; these lines are a second safety net.
+data/
+*.db
+*.db-*
+*.sqlite*
+body.json
+/projects.json
+pensieve/projects.json
+linear.json
+sessions.jsonl
+issues.jsonl
+*.log
+.env*
+*.pem
+*.key
+
+__pycache__/
+.DS_Store
+.claude/settings.local.json

@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "/usr/bin/python3 \"$HOME/.claude/linear-project/hook.py\" codex",
+            "timeout": 150,
+            "statusMessage": "Asking which Linear project this is for"
+          }
+        ]
+      }
+    ]
+  }
+}

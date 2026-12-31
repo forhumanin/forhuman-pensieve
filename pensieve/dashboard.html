@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pensieve</title>
+<style>
+/* A plain page (black, or very light grey) with plain cards one step away from it. Numbers are large and bold, everything else is quiet grey.
+   One blue for buttons, links and bars; other colours only tell projects apart. The castle is a photograph behind the title that fades into the page. */
+:root {
+  --scheme: dark; color-scheme: var(--scheme);
+  --page: light-dark(#f5f5f7, #000); --surface: light-dark(#fff, #191919); --raised: light-dark(#fff, #262628); --cell: light-dark(#f5f5f7, #262626); --ink: light-dark(#1d1d1f, #f5f5f7); --ink-2: light-dark(#4f4f54, #b0b0b5);
+  --field: light-dark(#fff, #0d0d0d); --border: light-dark(#707075, #7e7e84); --grid: light-dark(#e2e2e7, #303033); --axis: light-dark(#98989d, #6e6e73); --line: light-dark(rgba(0,0,0,.1), rgba(255,255,255,.12)); --wash: light-dark(rgba(0,0,0,.065), rgba(255,255,255,.11));
+  --alert: light-dark(#c4263a, #ff8d98); --link: light-dark(#0850b4, #6aa8ff); --blue: light-dark(#2f72dc, #4d8ae6); --data: var(--blue); --rest: light-dark(#828287, #7e7e84); --button: #3a74cf;
+  --c1: light-dark(#3f82e4, #4d8ae6); --c2: light-dark(#1f5fb8, #86b4f5); --c3: light-dark(#0c3f82, #bcd6fb); --c4: light-dark(#04203f, #f0f6ff);
+  --p1: light-dark(#257de0, #338ced); --p2: light-dark(#d9541a, #e76624); --p3: light-dark(#00876c, #00a888); --p4: light-dark(#b07700, #d28e05); --p5: light-dark(#d6457f, #ec6ba1); --p6: light-dark(#007a14, #0aac23); --p7: light-dark(#6a4ce2, #9887ef); --p8: light-dark(#c92a2b, #eb6263);
+  --warn: light-dark(#8a5300, #ffc24d);
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 72px; --s9: 104px;
+  --ease: cubic-bezier(.2,.7,.2,1);
+}
+:root[data-mode=light] { --scheme: light; }
+.card, .read { background: var(--surface); }
+* { box-sizing: border-box; }
+html { background: var(--page); -webkit-text-size-adjust: 100%; scrollbar-gutter: stable; }
+body { margin: 0; color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; letter-spacing: -.011em; -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p, ul, ol, dl, dd { margin: 0; padding: 0; }
+h1, h2, .huge { font-family: -apple-system, "SF Pro Display", system-ui, sans-serif; font-weight: 700; text-wrap: balance; }
+h1 { font-size: clamp(46px, 7.4vw, 84px); letter-spacing: -.038em; line-height: 1.04; } h1.long { font-size: clamp(32px, 4.8vw, 56px); line-height: 1.08; }
+.huge { font-size: clamp(40px, 5vw, 60px); letter-spacing: -.035em; line-height: 1.08; font-variant-numeric: tabular-nums; } .huge.mid { font-size: 36px; line-height: 1.15; }
+h2 { font-size: clamp(26px, 3.2vw, 36px); letter-spacing: -.028em; line-height: 1.15; } h3 { font-size: 18px; font-weight: 600; letter-spacing: -.016em; line-height: 1.35; }
+a { color: inherit; text-decoration: none; } .link { color: var(--link); } .link:hover { text-decoration: underline; }
+button, input, select, textarea { font: inherit; color: inherit; letter-spacing: inherit; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 3px; }
+.quiet { color: var(--ink-2); } .small { font-size: 14px; line-height: 1.5; } .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* the castle: scrolls away with the title, and is faded so that words on it keep their full contrast */
+#scene { position: absolute; inset: 0 0 auto; height: min(640px, 82vh); z-index: -1; overflow: hidden; } #scene > i { position: absolute; inset: 0; background-size: cover; background-position: right 62%; } #scene > .far { bottom: 3px; }
+#scene .far { background-image: url(art/night.jpg); } [data-mode=light] #scene .far { background-image: url(art/day.jpg); }
+#scene .veil { --v: var(--page); background: linear-gradient(transparent 45%, var(--v) 97%), linear-gradient(90deg, var(--v) 34%, color-mix(in srgb, var(--v) 88%, transparent) 54%, transparent 86%); }
+@media (max-width: 1040px) { #scene > i { background-position-x: 49%; } [data-mode=light] #scene > i { background-position-x: 76%; } #scene .veil { background: linear-gradient(color-mix(in srgb, var(--v) 30%, transparent), color-mix(in srgb, var(--v) 45%, transparent) 90px, color-mix(in srgb, var(--v) 88%, transparent) 210px, var(--v) 86%); } }
+@media (max-width: 600px) { #scene .veil { background: linear-gradient(color-mix(in srgb, var(--v) 30%, transparent) 90px, color-mix(in srgb, var(--v) 90%, transparent) 158px, var(--v) 80%); } }
+#candles { position: absolute; inset: 0; } #candles span { position: absolute; left: var(--x); top: var(--y); width: var(--w); filter: blur(var(--b)); animation: float var(--t) ease-in-out infinite alternate; animation-delay: var(--d); } #candles img { display: block; width: 100%; } #candles span::before { content: ""; position: absolute; left: 50%; top: 3%; width: 900%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255,190,96,.42), rgba(255,160,60,.12) 42%, transparent); animation: flicker 3.4s ease-in-out infinite alternate; animation-delay: var(--d); }
+[data-mode=light] #candles { opacity: 0; visibility: hidden; } @keyframes float { from { transform: translateY(-9px) rotate(-.6deg); } to { transform: translateY(11px) rotate(.6deg); } } @keyframes flicker { 0% { opacity: .78; } 38% { opacity: 1; } 60% { opacity: .86; } 100% { opacity: .98; } }
+
+/* top bar */
+#bar { position: sticky; top: 0; z-index: 10; background: light-dark(rgba(250,250,252,.93), rgba(0,0,0,.88)); -webkit-backdrop-filter: saturate(170%) blur(24px); backdrop-filter: saturate(170%) blur(24px); border-bottom: 1px solid var(--line); }
+#bar > div { position: relative; max-width: 1168px; margin: 0 auto; padding: 0 var(--s5); min-height: 64px; display: flex; align-items: center; gap: var(--s2) var(--s4); }
+#bar > div > b a { font-size: 19px; font-weight: 650; letter-spacing: -.02em; display: flex; align-items: center; gap: 9px; margin-right: var(--s2); } .mark { width: 13px; height: 28px; object-fit: cover; object-position: top; display: block; filter: drop-shadow(0 0 7px rgba(255,190,96,.75)); }
+nav { display: flex; gap: 2px; margin-right: auto; position: relative; } nav a { padding: 7px 14px; border-radius: 980px; color: var(--ink-2); position: relative; transition: color .2s; } nav a:hover { color: var(--ink); background: var(--wash); } nav a[aria-current] { color: var(--ink); font-weight: 600; background: light-dark(#e3e3e8, #2c2c2e); }
+.pill { display: inline-block; border: 0; border-radius: 980px; padding: 9px 18px; background: var(--button); color: #fff; font-weight: 550; line-height: 1.4; cursor: pointer; white-space: nowrap; transition: filter .2s, transform .2s var(--ease), background .2s; } .pill:hover { filter: brightness(1.1); } .pill:active { transform: scale(.96); } .pill:disabled { opacity: .6; cursor: default; } 
+.pill.soft { background: light-dark(#e8e8ed, #333336); color: var(--ink); } .pill.soft:hover { background: light-dark(#dcdce2, #414145); filter: none; }
+#sources summary { list-style: none; color: var(--ink-2); font-size: 14px; padding: 9px 12px; border-radius: 980px; white-space: nowrap; } #sources summary:hover, #sources[open] summary { background: var(--wash); } #sources summary::-webkit-details-marker { display: none; } #sources summary:hover { color: var(--ink); }
+#sources summary::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: light-dark(#1f9d57, #4fd08a); margin-right: 8px; vertical-align: 1px; } #sources summary.bad::before { background: var(--alert); }
+#sources > div, #music > div { position: absolute; z-index: 30; right: var(--s5); top: calc(100% + 10px); width: min(390px, calc(100vw - 32px)); max-height: calc(100vh - 140px); overflow: auto; background: var(--raised); border: 1px solid var(--line); border-radius: 22px; padding: var(--s2) var(--s5); box-shadow: 0 24px 70px rgba(0,0,0,.5); animation: drop .3s var(--ease); }
+.gl { display: inline-block; width: 18px; height: 18px; background: currentColor; -webkit-mask: center / contain no-repeat; mask: center / contain no-repeat; flex: none; }
+#music summary { list-style: none; color: var(--ink); background: light-dark(#e3e3e8, #2c2c2e); } #music[open] summary { box-shadow: 0 0 0 2px var(--link); } #music summary::-webkit-details-marker { display: none; } #music > div { width: min(320px, calc(100vw - 32px)); padding: 20px; }
+.song { display: flex; align-items: center; gap: 14px; } .song > div { min-width: 0; } .song b { display: block; line-height: 1.3; overflow-wrap: anywhere; } #play { background: var(--button); color: #fff; width: 48px; height: 48px; flex: none; } #play:hover { filter: brightness(1.1); } #play .gl { width: 20px; height: 20px; } .loud { display: flex; align-items: center; gap: 12px; margin: 18px 0 14px; font-size: 14px; color: var(--ink-2); } #music input[type=file] { position: absolute; opacity: 0; width: 1px; height: 1px; } #music .link { font-size: 14px; cursor: pointer; border: 0; background: none; padding: 0; } #music .link + .link { margin-left: 18px; } #music input[type=file]:focus-visible + .link { outline: 3px solid var(--link); outline-offset: 3px; border-radius: 4px; } #music[data-on] summary { background: var(--ink); color: var(--page); }
+#sources li { list-style: none; padding: 14px 0; border-bottom: 1px solid var(--line); } #sources li:last-child { border: 0; }
+code, .code { font: 13px/1.6 ui-monospace, "SF Mono", Menlo, monospace; background: var(--wash); border-radius: 6px; padding: 2px 6px; overflow-wrap: anywhere; }
+#problem { background: color-mix(in srgb, var(--alert) 14%, var(--page)); text-align: center; padding: 10px var(--s5); } #problem:empty { display: none; }
+
+/* the words, arrows and filters that open every page */
+main { max-width: 1168px; margin: 0 auto; padding: var(--s5) var(--s5) var(--s9); min-height: 92vh; }
+.stage { padding: clamp(44px, 10vh, 100px) 0 36px; } .panel { max-width: 660px; }
+.headline { display: flex; align-items: center; gap: var(--s4); min-height: 44px; margin-bottom: 6px; }
+#page > p { max-width: 46em; }
+.kicker { font-size: 17px; font-weight: 600; color: var(--ink-2); display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+.lead { font-size: clamp(19px, 2.2vw, 23px); line-height: 1.42; letter-spacing: -.017em; color: var(--ink-2); margin-top: var(--s4); max-width: 33em; text-wrap: pretty; } .lead b { color: var(--ink); font-weight: 600; }
+.how { display: inline-flex; gap: 8px; align-items: center; margin-top: var(--s4); font-size: 16px; font-weight: 550; color: var(--link); } .how:hover { text-decoration: underline; }
+.under { margin-top: 36px; } .steps { display: flex; gap: var(--s2); }
+.round { width: 44px; height: 44px; border: 0; border-radius: 50%; background: light-dark(#e3e3e8, #2c2c2e); cursor: pointer; font-size: 20px; line-height: 1; display: grid; place-items: center; transition: background .2s, transform .2s var(--ease); } .round:hover { background: light-dark(#d6d6dc, #3a3a3d); } .round:active { transform: scale(.92); } .round:disabled { opacity: .45; cursor: default; } #theme, #music summary { width: 40px; height: 40px; flex: none; } #theme { overflow: hidden; padding: 0; box-shadow: 0 0 0 1.5px var(--border); } #theme img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.seg { display: inline-flex; max-width: 100%; overflow-x: auto; scrollbar-width: none; background: light-dark(#e6e6eb, #191919); border-radius: 980px; padding: 4px; } .seg button { border: 0; background: none; border-radius: 980px; padding: 7px 17px; cursor: pointer; color: var(--ink-2); transition: background .25s, color .25s; white-space: nowrap; } .seg button:hover { color: var(--ink); }
+.seg button[aria-pressed=true] { background: light-dark(#fff, #3d3d40); color: var(--ink); font-weight: 600; }
+.tools { display: flex; flex-wrap: wrap; gap: var(--s3); } .tools input { border-radius: 980px; padding: 9px 20px; flex: 1 1 240px; }
+
+/* sections and cards */
+.sect { margin: 68px 0 22px; max-width: 46em; } .sect h2 { font-size: clamp(28px, 3.6vw, 38px); } .sect p { color: var(--ink-2); font-size: 17px; margin-top: var(--s2); text-wrap: pretty; }
+.bento { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 20px; } .bento > * { grid-column: span 12; min-width: 0; } .bento + .bento { margin-top: 20px; }
+@media (min-width: 860px) { .s3 { grid-column: span 3; } .s4 { grid-column: span 4; } .s5 { grid-column: span 5; } .s6 { grid-column: span 6; } .s7 { grid-column: span 7; } .s8 { grid-column: span 8; } }
+@media (min-width: 560px) and (max-width: 859px) { .s3, .s4 { grid-column: span 6; } }
+.card { border-radius: 28px; padding: 28px; } .card > h3 { margin-bottom: var(--s4); } .card .huge { margin: var(--s2) 0 var(--s1); }
+.icon { display: block; width: 46px; height: 46px; border-radius: 13px; overflow: hidden; position: relative; margin-bottom: var(--s4); flex: none; box-shadow: 0 4px 14px rgba(3,8,22,.3); } .icon img { display: block; width: 100%; height: 100%; object-fit: cover; } .icon::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px light-dark(rgba(20,26,40,.14), rgba(255,255,255,.2)); } .icon.mark-of { background: #fff; padding: 9px; } .icon.mark-of img { object-fit: contain; }
+.lab { display: flex; align-items: center; gap: 10px; line-height: 1.25; } .lab .icon { margin: -2px 0; width: 24px; height: 24px; border-radius: 7px; padding: 4px; box-shadow: none; } .lab .q { margin-left: -2px; flex: none; }
+.logo { width: 32px; height: 32px; border-radius: 9px; background: #fff; padding: 6px; object-fit: contain; flex: none; box-shadow: 0 0 0 1px rgba(20,26,40,.1); } .logo.photo { padding: 0; object-fit: cover; }
+.cardtop { display: flex; gap: 12px; align-items: center; margin-bottom: var(--s3); } .cardtop h3 { margin: 0; } .cardtop .icon { margin: 0; }
+.head { display: flex; flex-wrap: wrap; gap: 4px var(--s4); align-items: baseline; justify-content: space-between; margin-bottom: var(--s4); }
+.none { color: var(--ink-2); padding: var(--s4) 0; text-wrap: pretty; }
+.q { border: 0; padding: 0; margin-left: 7px; width: 20px; height: 20px; border-radius: 50%; background: light-dark(#e3e3e8, #3a3a3d); color: var(--ink); font: 650 12px/20px -apple-system, system-ui, sans-serif; text-align: center; cursor: help; vertical-align: 1.5px; position: relative; transition: background .2s, color .2s; } .q::after { content: ""; position: absolute; inset: -9px; } .q:hover, .q[aria-expanded=true] { background: var(--button); color: #fff; }
+#pop { position: absolute; z-index: 20; width: min(330px, calc(100vw - 32px)); background: var(--raised); border: 1px solid var(--line); border-radius: 20px; padding: 18px 20px; box-shadow: 0 24px 70px rgba(0,0,0,.5); font-size: 15px; outline: 0; animation: drop .28s var(--ease); } #pop b { display: block; margin-bottom: 6px; font-size: 16px; } #pop a { display: block; margin-top: 10px; }
+@keyframes drop { from { opacity: 0; transform: translateY(-8px) scale(.98); } }
+.working { display: flex; flex-wrap: wrap; align-items: center; gap: 10px var(--s4); padding: 20px 28px; margin-bottom: 20px; } .working > :first-child { font-size: 18px; font-weight: 600; } .working .quiet { flex: 1 1 260px; } .working select { flex: 0 1 280px; } .working.on > :first-child::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--blue); margin-right: 10px; animation: pulse 2s infinite; } @keyframes pulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--blue) 25%, transparent); } }
+
+
+/* token kinds */
+.stack { display: flex; gap: 2px; height: 14px; margin: var(--s5) 0 20px; } .stack i { min-width: 4px; } .stack i:first-child { border-radius: 7px 0 0 7px; } .stack i:last-child { border-radius: 0 7px 7px 0; } .stack i:only-child { border-radius: 7px; }
+.kinds { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: var(--s4) var(--s5); } .kinds div { display: grid; grid-template-columns: 10px 1fr auto; gap: 0 10px; align-items: baseline; align-content: start; } .kinds p { grid-column: 2 / 4; }
+.dot.loose { background: none !important; box-shadow: inset 0 0 0 2px var(--rest); } .kinds i, .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; }
+.recent { display: flex; gap: 5px; height: 68px; margin-top: var(--s5); } .recent a { flex: 1; display: flex; align-items: flex-end; border-bottom: 2px solid var(--grid); } .recent i { display: block; width: 100%; background: var(--rest); border-radius: 4px 4px 0 0; transition: background .2s; } .recent .now i, .recent a:hover i { background: var(--data); }
+.cap { margin-top: 10px; } .beside { margin-bottom: 20px; color: var(--ink-2); } .beside b { color: var(--ink); font-weight: 600; } .legend { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: var(--s4); font-size: 14px; color: var(--ink-2); } .legend span { display: inline-flex; gap: 8px; align-items: center; }
+
+/* rows */
+.rows { margin: 0 -12px; } .row { display: grid; gap: 4px 18px; align-items: center; padding: 14px 12px; border-radius: 16px; position: relative; } .row + .row::before { content: ""; position: absolute; left: 12px; right: 12px; top: 0; border-top: 1px solid var(--line); } a.row { transition: background .15s; } a.row:hover { background: var(--wash); } a.row:hover::before, a.row:hover + .row::before { opacity: 0; }
+.row .t { font-weight: 550; overflow-wrap: anywhere; } .t a:hover { color: var(--link); } .r-project { grid-template-columns: 10px minmax(0, 1fr) auto auto; } .r-project .num { text-align: right; min-width: 78px; } .r-project .meter { grid-column: 2 / -1; }
+.r-issue { grid-template-columns: 84px minmax(0, 1fr) auto; } .r-session { grid-template-columns: minmax(0, 1fr) 220px 84px; } .r-session .num { text-align: right; }
+.meter { height: 6px; border-radius: 3px; background: light-dark(#ececf0, #303033); overflow: hidden; } .meter i { display: block; height: 100%; border-radius: 3px; background: var(--data); min-width: 3px; }
+.tag { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; border-radius: 980px; padding: 3px 11px; background: var(--wash); white-space: nowrap; } a.tag { transition: background .2s; } a.tag:hover { background: var(--button); color: #fff; } .unlink { border: 0; width: 36px; height: 36px; border-radius: 50%; background: var(--wash); cursor: pointer; color: var(--ink); font-size: 13px; } .unlink:hover { background: var(--alert); color: light-dark(#fff, #111); } .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--s2); }
+select, input, textarea { background-color: var(--field); color: var(--ink); border: 1px solid var(--border); border-radius: 12px; padding: 9px 13px; max-width: 100%; min-width: 0; transition: border-color .2s; } select { cursor: pointer; appearance: none; -webkit-appearance: none; padding-right: 36px; text-overflow: ellipsis; background-image: linear-gradient(45deg, transparent 50%, var(--ink-2) 50%), linear-gradient(-45deg, transparent 50%, var(--ink-2) 50%); background-size: 6px 6px; background-position: right 19px center, right 13px center; background-repeat: no-repeat; } select:hover, input:hover, textarea:hover { border-color: var(--ink-2); } ::placeholder { color: var(--ink-2); opacity: 1; }
+option { background: var(--surface); color: var(--ink); } .r-session select { width: 100%; } td select { max-width: 260px; } .suggest { border: 0; background: none; color: var(--link); padding: 5px 12px 0; font-size: 14px; cursor: pointer; text-align: left; } .suggest:hover { text-decoration: underline; } .more { margin-top: var(--s3); }
+
+/* what needs attention */
+.r-need { grid-template-columns: 62px minmax(0, 1fr) auto; } .r-need .why, .r-need .meter { grid-column: 2 / -1; } .r-bare { grid-template-columns: minmax(0, 1fr) auto; } .r-bare .why { grid-column: 1 / -1; }
+.flag { font-size: 13px; font-weight: 600; border-radius: 980px; padding: 3px 0; text-align: center; min-width: 58px; display: inline-block; color: var(--warn); background: color-mix(in srgb, var(--warn) 15%, transparent); } .flag.late { color: var(--alert); background: color-mix(in srgb, var(--alert) 15%, transparent); }
+.r-need .meter { margin-top: 8px; } .needs, .result.card { margin-bottom: 20px; } .r-step { grid-template-columns: minmax(0, 1fr) auto auto; } .r-step .num { text-align: right; min-width: 92px; } .r-step .meter { grid-column: 1 / -1; } .is-late { color: var(--alert); }
+
+/* calendar */
+.cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; } .cal > span { font-size: 14px; font-weight: 550; color: var(--ink-2); text-align: center; padding-bottom: 4px; }
+.cell { min-height: 118px; border-radius: 20px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; background: light-dark(#ececf0, #0e0e0e); transition: transform .3s var(--ease), background .2s; min-width: 0; } a.cell:hover { transform: translateY(-3px); background: light-dark(#e3e3e8, #232325); }
+.cell.off { background: none; color: var(--ink-2); } .cell.has { background: light-dark(#fff, #1f1f20); } .cell:not(.has) { color: var(--ink-2); } .cell .meter { height: 6px; margin-top: 7px; flex: none; } .cell > b { margin-bottom: auto; } .cell > b { font-size: 17px; font-weight: 600; } .cell.now > b { background: var(--button); color: #fff; border-radius: 50%; width: 30px; height: 30px; margin: -4px 0 auto -6px; display: grid; place-items: center; } .cell .v { font-size: clamp(12px, 1.7vw, 19px); font-weight: 600; letter-spacing: -.02em; white-space: nowrap; } .cell .u { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* projects */
+.tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 20px; } a.card { display: flex; flex-direction: column; gap: 14px; transition: transform .35s var(--ease), box-shadow .35s; } a.card:hover { background: light-dark(#fbfbfd, #232325); transform: translateY(-3px); }
+.tiles h3 { font-size: 21px; line-height: 1.25; text-wrap: balance; } .pair { display: flex; gap: 28px; margin-top: auto; padding-top: var(--s2); } .pair b { display: block; font-size: 25px; letter-spacing: -.025em; line-height: 1.25; }
+.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--s3) var(--s5); } .facts dt { color: var(--ink-2); } .facts dd { overflow-wrap: anywhere; }
+
+/* charts and tables */
+.plot, .strip { position: relative; } .plot svg, .strip svg { display: block; width: 100%; overflow: visible; touch-action: pan-y; } .plot text, .strip text { font-size: 12px; fill: var(--ink-2); }
+.tip { position: absolute; top: 0; pointer-events: none; background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 9px 13px; box-shadow: 0 12px 36px rgba(5,8,30,.24); white-space: nowrap; font-size: 14px; z-index: 2; }
+details summary { cursor: pointer; color: var(--ink-2); font-size: 14px; } details summary:hover { color: var(--ink); } details.fold { margin-top: 20px; } .fold > summary, .card > details > summary { width: max-content; }
+.scroll { max-height: 380px; overflow: auto; scrollbar-width: thin; scrollbar-color: var(--axis) transparent; margin-top: 10px; } table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; } th { font-weight: 550; color: var(--ink-2); font-size: 14px; position: sticky; top: 0; z-index: 1; } .scroll th { background: var(--surface); } .read th { background: none; } th, td { text-align: right; padding: 10px 12px 10px 0; border-bottom: 1px solid var(--line); white-space: nowrap; } th:first-child, td:first-child { padding-left: 10px; } .left { text-align: left; } td.wrap { white-space: normal; }
+form.add { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 20px; }
+
+.svc { margin: 0 12px; border-top: 1px solid var(--line); } .svc:first-of-type { border: 0; } .svc summary { list-style: none; padding: 13px 0; color: var(--ink); font-size: 16px; } .svc summary::-webkit-details-marker { display: none; } .svc summary:hover .name { color: var(--link); } .svc summary .meter { margin-top: 8px; } .svc .line { display: flex; align-items: center; gap: 12px; } .svc .name { margin-right: auto; } .svc .line > .name::after { content: "›"; display: inline-block; margin-left: 8px; color: var(--ink-2); transition: transform .25s var(--ease); } .svc[open] .line > .name::after { transform: rotate(90deg); } .svc table { margin: 0 0 14px; font-size: 14px; }
+
+/* the guide */
+.book { display: grid; grid-template-columns: 230px minmax(0, 1fr); gap: var(--s5); margin-top: 0; align-items: start; } .toc { position: sticky; top: 92px; } .toc p { font-size: 13px; font-weight: 600; color: var(--ink-2); margin: var(--s5) 0 var(--s2) 12px; } .toc p:first-child { margin-top: 0; } .toc a { display: block; padding: 7px 12px; border-radius: 10px; color: var(--ink-2); transition: background .15s, color .15s; } .toc a:hover { color: var(--ink); background: var(--wash); } .toc a[aria-current] { color: var(--ink); font-weight: 600; background: light-dark(#e3e3e8, #2c2c2e); }
+.read { font-size: 17px; line-height: 1.62; max-width: 46em; border-radius: 30px; padding: clamp(24px, 4vw, 52px); } .read .card { background: var(--cell); border-radius: 22px; padding: 22px; } .read a.card:hover { background: var(--wash); } .read > p { margin-bottom: 20px; text-wrap: pretty; } .read h2 { margin: var(--s7) 0 var(--s4); font-size: 28px; } .read > h2:first-child { margin-top: 0; } .read > ul, .read > ol { margin: 0 0 var(--s5); padding-left: 1.35em; } .read li { margin-bottom: 10px; padding-left: 4px; } .read li::marker { color: var(--ink-2); font-weight: 600; } .read a { color: var(--link); } .read a:hover { text-decoration: underline; } .read a.card, .read a.row, .read a.tag { color: inherit; text-decoration: none; }
+.fig { margin: var(--s5) 0 var(--s6); } .fig > .small { margin-top: var(--s3); } .read .card { font-size: 16px; line-height: 1.5; } .read a.card .icon, .read a.card h3 { margin: 0; } .read .bento { margin: var(--s5) 0 var(--s6); } .read .card p + p { margin-top: var(--s2); }
+.note { border-radius: 20px; padding: 18px 22px; background: color-mix(in oklab, var(--data) 11%, var(--surface)); margin: var(--s5) 0 var(--s6); } .note b:first-child { display: block; }
+.nest { border-radius: 24px; padding: 18px 20px; background: color-mix(in oklab, var(--data) 12%, var(--surface)); display: grid; gap: var(--s3); } .nest .nest { border-radius: 16px; background: var(--surface); } .nest > .small b { color: var(--ink); }
+.numbered { counter-reset: n; display: grid; gap: var(--s4); margin: var(--s5) 0 var(--s6); } .numbered > div { counter-increment: n; display: grid; grid-template-columns: 36px 1fr; gap: 0 var(--s4); } .numbered > div::before { content: counter(n); width: 36px; height: 36px; border-radius: 50%; background: color-mix(in oklab, var(--data) 16%, var(--surface)); color: var(--ink); font-weight: 600; display: grid; place-items: center; grid-row: span 2; } .numbered b { line-height: 36px; }
+.scale { position: relative; display: flex; gap: 2px; margin: 26px 0 0; } .scale i, .legend .dot[style*="--w"] { box-shadow: inset 0 0 0 1.5px var(--data); } .scale i { height: 14px; background: color-mix(in oklab, var(--data) var(--w), var(--surface)); position: relative; } .scale i:first-child { border-radius: 7px 0 0 7px; } .scale i:last-of-type { border-radius: 0 7px 7px 0; } .scale b { position: absolute; bottom: 20px; transform: translateX(-50%); font-size: 14px; white-space: nowrap; } .scale b::after { content: ""; position: absolute; left: 50%; top: 100%; height: 24px; width: 3px; border-radius: 2px; margin-left: -1.5px; background: var(--ink); }
+.ask { border: 1px solid var(--line); border-radius: 16px; overflow: hidden; } .ask p { padding: 12px 18px; } .ask p + p { border-top: 1px solid var(--line); margin: 0 !important; } .ask .on { background: color-mix(in oklab, var(--blue) 14%, transparent); }
+.onward { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: var(--s8); } .onward .card { gap: 4px; padding: 20px 24px; } .onward > :last-child { text-align: right; } .faq details { border-bottom: 1px solid var(--line); padding: 16px 0; } .faq summary { font-size: 17px; font-weight: 600; color: var(--ink); letter-spacing: -.012em; } .faq details > div { padding: 10px 0 4px; } .faq p + p { margin-top: 10px; } input[type=range] { width: 100%; padding: 0; accent-color: var(--data); border: 0; background: none; }
+
+/* motion: only when a page opens or a card scrolls into view, never when numbers just refresh */
+@keyframes rise { from { transform: translateY(22px); } } @keyframes growx { from { transform: scaleX(0); } } @keyframes growy { from { transform: scaleY(0); } } @keyframes trace { from { stroke-dasharray: 1; stroke-dashoffset: 1; } to { stroke-dasharray: 1; stroke-dashoffset: 0; } } @keyframes fade { from { opacity: 0; } }
+.enter > * { animation: rise .7s var(--ease) both; } .enter > :nth-child(2) { animation-delay: .07s; } .enter > :nth-child(3) { animation-delay: .13s; } .enter > :nth-child(n+4) { animation-delay: .18s; } .wait { opacity: .3; } @keyframes arrive { from { opacity: .55; transform: translateY(12px); } } .enter .in, .in { animation: settle .5s var(--ease) both; } @keyframes settle { from { opacity: .3; transform: translateY(14px); } }
+.enter .meter i, .enter .stack { transform-origin: left; animation: growx 1s .15s var(--ease) backwards; } .enter .recent i { transform-origin: bottom; animation: growy .8s .2s var(--ease) backwards; } .enter .plot path:not(.ln), .enter .strip path { transform-box: fill-box; transform-origin: bottom; animation: growy .8s .2s var(--ease) backwards; } .enter .ln { animation: trace 1.4s .2s var(--ease) backwards; } .enter .strip rect { animation: fade .8s .35s backwards; } .enter .cell { animation: arrive .5s calc(var(--i) * 14ms) var(--ease) backwards; } .enter h1, .enter .lead { animation: arrive .9s var(--ease) backwards; } .enter .lead { animation-delay: .08s; }
+.enter .wait :is(.meter i, .stack, .recent i, path) { animation: none; }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
+@media (max-width: 900px) { .book { grid-template-columns: minmax(0, 1fr); gap: var(--s6); margin-top: var(--s5); } .toc { position: static; display: flex; flex-wrap: wrap; gap: 6px; } .toc p { display: none; } .toc a { white-space: nowrap; background: var(--wash); border-radius: 980px; padding: 7px 14px; } }
+@media (max-width: 1040px) { #bar > div { flex-wrap: wrap; padding: 10px var(--s5) 10px; } #sources { margin-left: auto; } nav { order: 5; width: 100%; margin: 0 -8px; } }
+@media (max-width: 760px) {
+  #bar > div { padding: 10px var(--s4); gap: 8px; } nav { overflow-x: auto; scrollbar-width: none; } #bar .pill { padding: 9px 16px; font-size: 15px; } #sources > div, #music > div { right: var(--s3); }
+  main { padding: var(--s3) var(--s4) var(--s8); } .stage { padding: 72px 0 30px; } .card { padding: 24px; border-radius: 26px; } .bento, .tiles { gap: 14px; } .bento + .bento { margin-top: 14px; } .working { margin-bottom: 14px; } .sect { margin: 52px 0 18px; } .read { padding: 24px 20px; border-radius: 26px; } #candles span:nth-child(n+5) { display: none; }
+  .cal { gap: 5px; } .cell { border-radius: 12px; padding: 6px 7px; min-height: 96px; } .cell .u { display: none; } .cell .v { font-size: 13px; letter-spacing: -.03em; } .cell > b { font-size: 14px; } .cell.now > b { width: 24px; height: 24px; margin: -2px 0 auto -3px; }
+  .r-session { grid-template-columns: minmax(0, 1fr) 200px 68px; }
+}
+@media (max-width: 600px) {
+  #bar > div > b a { font-size: 0; gap: 0; margin: 0; } .stage { padding-top: 48px; } #sources { margin-left: 0; margin-right: auto; } #sources summary { padding: 9px 6px; } #bar > div { gap: 6px; } #bar .pill { padding: 9px 13px; font-size: 14px; } #theme, #music summary { width: 38px; height: 38px; } nav a { padding: 8px 11px; font-size: 15px; } nav { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); padding-right: 30px; }
+  .under .seg { display: flex; width: 100%; } .seg button { flex: 1 0 auto; padding: 8px 10px; } .cell { min-height: 66px; } .toc { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .working select { flex: 1 1 100%; }
+  .r-need { grid-template-columns: minmax(0, 1fr) auto; } .r-need .flag { justify-self: start; padding: 3px 12px; grid-column: 1 / -1; } .r-need .why, .r-need .meter { grid-column: 1 / -1; } .r-step { grid-template-columns: minmax(0, 1fr) auto; } .r-step .t { grid-column: 1 / -1; } .r-step .num { text-align: left; min-width: 0; }
+  .cell { padding: 6px 5px; } .cell .v { font-size: 12px; } .r-session { grid-template-columns: minmax(0, 1fr) auto; } .r-session .pick { grid-column: 1 / -1; grid-row: 2; } .r-issue { grid-template-columns: minmax(0, 1fr) auto; } .r-issue .k { grid-column: 1 / -1; } .r-project .num { min-width: 62px; }
+}
+</style>
+</head>
+<body>
+<div id="scene" aria-hidden="true"><i class="far"></i><i class="veil"></i><div id="candles"><span style="--x:65%;--y:12%;--w:7px;--b:0px;--t:7s;--d:-2s"><img src="art/candle-lit.png" alt=""></span><span style="--x:73.5%;--y:22%;--w:11px;--b:0px;--t:9s;--d:-5s"><img src="art/candle-lit.png" alt=""></span><span style="--x:61%;--y:27%;--w:4.5px;--b:0.3px;--t:8s;--d:-1s"><img src="art/candle-lit.png" alt=""></span><span style="--x:86.5%;--y:9%;--w:8px;--b:0px;--t:10s;--d:-7s"><img src="art/candle-lit.png" alt=""></span><span style="--x:94.5%;--y:19%;--w:13px;--b:0px;--t:8.5s;--d:-3s"><img src="art/candle-lit.png" alt=""></span><span style="--x:80%;--y:33%;--w:5px;--b:0.2px;--t:9.5s;--d:-6s"><img src="art/candle-lit.png" alt=""></span><span style="--x:97.5%;--y:41%;--w:6px;--b:0.2px;--t:7.5s;--d:-4s"><img src="art/candle-lit.png" alt=""></span><span style="--x:78.5%;--y:8%;--w:4px;--b:0.4px;--t:11s;--d:-8s"><img src="art/candle-lit.png" alt=""></span><span style="--x:90.5%;--y:35%;--w:4px;--b:0.4px;--t:8.2s;--d:-2.5s"><img src="art/candle-lit.png" alt=""></span><span style="--x:69.5%;--y:38%;--w:3.5px;--b:0.5px;--t:9.1s;--d:-3.6s"><img src="art/candle-lit.png" alt=""></span><span style="--x:57%;--y:11%;--w:3.5px;--b:0.5px;--t:10.4s;--d:-1.7s"><img src="art/candle-lit.png" alt=""></span></div></div>
+<div id="bar"><div>
+  <b><a href="#/today"><img class="mark" src="art/candle.png" alt="">Pensieve</a></b>
+  <nav aria-label="Pages"><a href="#/today">Today</a><a href="#/calendar">Calendar</a><a href="#/projects">Projects</a><a href="#/connectors">Connectors</a><a href="#/health">Health</a><a href="#/guide">Guide</a></nav>
+  <details id="sources" name="menu"><summary>Loading…</summary><div><ul></ul></div></details>
+  <details id="music" name="menu"><summary class="round" title="Music" aria-label="Music"></summary><div>
+    <div class="song"><button class="round" id="play"></button><div><b id="song"></b><p class="quiet small" id="by"></p></div></div>
+    <label class="loud">Volume <input type="range" id="loud" min="0" max="100"></label>
+    <input type="file" id="own" accept="audio/*"><label class="link" for="own">Use your own song</label><button class="link" id="first" hidden>Back to the first one</button>
+  </div></details>
+  <button class="round" id="theme"></button>
+  <button class="pill" id="sync">Sync now</button>
+</div><p id="problem" role="status"></p></div>
+<main id="page"></main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const NS = "http://www.w3.org/2000/svg";
+// All text goes in as text, never as HTML: project and activity names come from outside.
+function el(tag, props = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) k in e && k !== "style" ? e[k] = v : e.setAttribute(k, v);
+  e.append(...kids.filter(k => k != null));
+  return e;
+}
+function svg(tag, attrs, text) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+// ---------- dates and numbers ----------
+const iso = d => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-");
+const at = day => new Date(day + "T12:00:00");
+const shift = (day, n) => { const d = at(day); d.setDate(d.getDate() + n); return iso(d); };
+const short = day => at(day).toLocaleDateString("en-GB", {day: "numeric", month: "short"});
+const long = day => at(day).toLocaleDateString("en-GB", {weekday: "short", day: "numeric", month: "short"});
+const clock = d => d.toLocaleTimeString("en-GB", {hour: "2-digit", minute: "2-digit"});
+const full = n => Math.round(n).toLocaleString("en-US");
+const compact = n => n >= 1e9 ? (n / 1e9).toFixed(2) + "B" : n >= 1e6 ? (n / 1e6).toFixed(1) + "M" : n >= 1e4 ? (n / 1e3).toFixed(1) + "K" : full(n);
+const tick = n => n >= 1e9 ? n / 1e9 + "B" : n >= 1e6 ? n / 1e6 + "M" : n >= 1e4 ? n / 1e3 + "K" : n.toLocaleString("en-US");
+const hours = m => Math.floor(m / 60) + " h " + String(Math.round(m % 60)).padStart(2, "0") + " min";
+const sum = a => a.reduce((x, y) => x + y, 0);
+
+// ---------- charts ----------
+function niceStep(span) {
+  const p = 10 ** Math.floor(Math.log10(span / 3 || 1)), r = span / 3 / p;
+  return (r <= 1 ? 1 : r <= 2 ? 2 : r <= 5 ? 5 : 10) * p;
+}
+
+/* One chart in a card. o: title, note, empty, points [{x, label, v, part}], kind "bar" or "line", fmt, ticks,
+   zero (start the axis at 0), max (end it there), step (round axis numbers to this), domain [x0, x1], xTicks [[x, text]], gap, head [column names] */
+function chart(card, o) {
+  if (!card.plot) {
+    card.title_ = el("h3"); card.note = el("span", {className: "quiet small"});
+    card.legend = el("p", {className: "small quiet"}); card.plot = el("div", {className: "plot"});
+    card.table = el("details", {}, el("summary", {textContent: "Table"}));
+    card.table.ontoggle = () => fillTable(card);
+    card.replaceChildren(el("div", {className: "head"}, card.title_, card.note), card.legend, card.plot, card.table);
+    new ResizeObserver(() => { if (card.width !== card.plot.clientWidth) draw(card); }).observe(card.plot);
+  }
+  card.o = o;
+  card.title_.replaceChildren(o.title, ...(o.term ? [q(o.term)] : [])); card.note.textContent = o.note || "";
+  card.legend.replaceChildren(...(o.legend || []));
+  draw(card); fillTable(card);
+}
+
+function fillTable(card) {
+  if (!card.table.open) return;
+  const rows = card.o.points.filter(p => p.v != null).reverse();
+  const old = card.table.querySelector(".scroll"), top = old ? old.scrollTop : 0;
+  const box = table(card.o.head, rows.map(p => [p.label, ...(p.part == null ? [] : [card.o.fmt(p.part)]), card.o.fmt(p.v)]));
+  old ? old.replaceWith(box) : card.table.append(box);
+  box.scrollTop = top;
+}
+
+function table(head, rows, left = 1) {
+  const cell = (tag, t, i) => el(tag, {[t instanceof Node ? "title" : "textContent"]: t instanceof Node ? "" : t ?? "–", className: i < left ? "left" + (tag === "td" ? " wrap" : "") : ""}, t instanceof Node ? t : null);
+  return el("div", {className: "scroll", tabIndex: 0},
+    el("table", {}, el("thead", {}, el("tr", {}, ...head.map((h, i) => cell("th", h, i)))),
+      el("tbody", {}, ...rows.map(r => el("tr", {}, ...r.map((c, i) => cell("td", c, i)))))));
+}
+
+function draw(card) {
+  const o = card.o, W = card.width = card.plot.clientWidth, H = o.height || 150;
+  const real = o.points.filter(p => p.v != null);
+  card.table.hidden = !real.length;
+  if (!W) return;
+  if (!real.length) return card.plot.replaceChildren(el("div", {className: "none", textContent: o.empty}));
+  const vals = real.map(p => p.v);
+  let lo = o.zero ? 0 : Math.min(...vals), hi = Math.max(...vals);
+  if (hi === lo) { hi += 1; if (!o.zero) lo -= 1; }
+  const step = o.max ? o.step : o.step ? Math.max(o.step, Math.ceil((hi - lo) / 4 / o.step) * o.step) : niceStep(hi - lo);
+  lo = Math.floor(lo / step) * step; hi = o.max || Math.ceil(hi / step) * step;
+  const marks = []; for (let v = lo; v <= hi + step / 1e6; v += step) marks.push(v);
+  const L = Math.max(...marks.map(m => o.ticks(m).length)) * 6.6 + 8, R = 6, T = 8, B = 20;
+  const [x0, x1] = o.domain, X = x => L + (x - x0) / (x1 - x0) * (W - L - R), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const g = svg("svg", {viewBox: `0 0 ${W} ${H}`, height: H, tabindex: 0, role: "img",
+    "aria-label": `${o.title}. ${real.length} values, latest ${o.fmt(real[real.length - 1].v)} on ${real[real.length - 1].label}. Use the arrow keys to read them.`});
+  for (const m of marks) {
+    g.append(svg("line", {x1: L, x2: W - R, y1: Y(m), y2: Y(m), stroke: m === lo ? "var(--axis)" : "var(--grid)"}),
+             svg("text", {x: L - 7, y: Y(m) + 4, "text-anchor": "end"}, o.ticks(m)));
+  }
+  let free = W;  // from the right, so the latest date always has its label; one that would touch it is left out
+  for (const [x, text] of [...o.xTicks].reverse()) {
+    const w = text.length * 6.2, left = Math.max(L - 8, Math.min(W - w, X(x) - w / 2));
+    if (left + w > free) continue;
+    g.append(svg("text", {x: left, y: H - 4}, text));
+    free = left - 12;
+  }
+  const hover = svg("line", {y1: T, y2: H - B, stroke: "var(--axis)", visibility: "hidden"});
+  g.append(hover);
+  let dot = null;
+  if (o.kind === "bar") {
+    const w = Math.max(1.5, Math.min(24, (X(1) - X(0)) - 2));
+    const column = (p, from, to, fill, round) => {
+      const h = Y(from) - Y(to), r = round ? Math.min(4, w / 2, h) : 0, x = X(p.x) - w / 2, y = Y(to);
+      if (h > 0) g.append(p.mark = svg("path", {fill, d: `M${x} ${y + h}V${y + r}Q${x} ${y} ${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h}Z`}));
+    };
+    for (const p of real) {
+      if (p.part == null) { column(p, 0, p.v, "var(--data)", true); continue; }
+      const space = p.part && p.v > p.part ? Math.min(2 / (H - T - B) * (hi - lo), p.v - p.part) : 0;  // 2px between the parts
+      column(p, 0, p.part, "var(--data)", p.part === p.v);
+      column(p, p.part + space, p.v, "var(--rest)", true);
+    }
+  } else {
+    let run = [];
+    const flush = () => {
+      if (run.length > 1) g.append(svg("path", {class: "ln", pathLength: 1, fill: "none", stroke: "var(--data)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round",
+        d: "M" + run.map(p => `${X(p.x).toFixed(1)} ${Y(p.v).toFixed(1)}`).join("L")}));
+      else if (run.length) g.append(svg("circle", {cx: X(run[0].x), cy: Y(run[0].v), r: o.dots ? 0 : 1.5, fill: "var(--data)"}));
+      run = [];
+    };
+    for (const p of real) { if (run.length && p.x - run[run.length - 1].x > o.gap) flush(); run.push(p); }  // no line across missing data
+    flush();
+    const roomy = X(1) - X(0) >= 8;
+    if (o.dots) for (const p of real) g.append(svg("circle", {cx: X(p.x), cy: Y(p.v), r: roomy ? 4 : 2, fill: "var(--data)", stroke: "var(--surface)", "stroke-width": roomy ? 2 : 0}));
+    dot = svg("circle", {r: 5, fill: "var(--data)", stroke: "var(--surface)", "stroke-width": 2, visibility: "hidden"});
+    g.append(dot);
+  }
+  const tip = el("div", {className: "tip", hidden: true});
+  let now = -1;
+  const show = i => {
+    now = i; const p = o.points[i], px = X(p.x);
+    hover.setAttribute("x1", px); hover.setAttribute("x2", px); hover.setAttribute("visibility", "visible");
+    if (dot) { dot.setAttribute("visibility", p.v == null ? "hidden" : "visible"); if (p.v != null) { dot.setAttribute("cx", px); dot.setAttribute("cy", Y(p.v)); } }
+    tip.replaceChildren(...(p.part != null ? [el("b", {textContent: o.fmt(p.part)}), el("div", {textContent: `of ${o.fmt(p.v)} in all`})]
+      : [el("b", {textContent: p.v == null ? "No data" : o.fmt(p.v)})]), el("div", {className: "quiet", textContent: p.label}));
+    tip.hidden = false;
+    tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, px + (px > W / 2 ? -tip.offsetWidth - 10 : 10))) + "px";
+  };
+  const hide = () => { now = -1; tip.hidden = true; hover.setAttribute("visibility", "hidden"); if (dot) dot.setAttribute("visibility", "hidden"); };
+  g.onpointermove = g.onpointerdown = e => {
+    const x = x0 + (e.clientX - g.getBoundingClientRect().left - L) / (W - L - R) * (x1 - x0);
+    let best = 0; o.points.forEach((p, i) => { if (Math.abs(p.x - x) < Math.abs(o.points[best].x - x)) best = i; });
+    show(best);
+  };
+  g.onpointerleave = g.onblur = hide;
+  g.onkeydown = e => {
+    const move = {ArrowLeft: -1, ArrowRight: 1}[e.key];
+    if (e.key === "Escape") hide();
+    if (!move) return;
+    e.preventDefault(); show(now < 0 ? o.points.length - 1 : Math.max(0, Math.min(o.points.length - 1, now + move)));
+  };
+  const focused = card.plot.contains(document.activeElement);
+  card.plot.replaceChildren(g, tip);
+  if (focused) g.focus();
+}
+
+// ---------- small pieces ----------
+const spent = s => { const m = Math.round(s / 60); return m >= 60 ? Math.floor(m / 60) + " h " + (m % 60 ? m % 60 + " min" : "") : m || !s ? m + " min" : "under 1 min"; };
+const brief = s => { const m = Math.round(s / 60); return m >= 60 ? Math.floor(m / 60) + "h " + String(m % 60).padStart(2, "0") + "m" : m + " min"; };
+const many = (n, one, more) => `${full(n)} ${n === 1 ? one : more || one + "s"}`;
+const when = t => { const d = new Date(t); return (iso(d) === today() ? "" : short(iso(d)) + ", ") + clock(d); };
+const today = () => iso(new Date());
+const names = new Intl.ListFormat("en", {type: "conjunction"});
+const LEFT = {fable: "Fable", opus: "Opus", sonnet: "Sonnet", haiku: "Haiku"};
+const model = m => !m ? "Unknown" : m.replace(/^claude-(\w+)-(\d+)(?:-(\d{1,2})(?!\d))?.*/, (_, a, b, c) => `${LEFT[a] || a} ${b}${c ? "." + c : ""}`);
+const DONE = ["completed", "canceled", "duplicate"];
+const HOW = {created: "Created", updated: "Updated", commented: "Commented", named: "You named it", claude: "The agent named it", hand: "Linked by you"};
+
+const how = kinds => names.format(kinds.map((k, n) => n ? HOW[k].replace(/^[A-Z](?=[a-z]+$)/, c => c.toLowerCase()) : HOW[k]));
+
+let linear = {projects: [], issues: []}, choose = [], server = {}, watch = {}, mac = null, ALL = new Map();
+const home = id => ALL.get(id);
+/* Projects keep their Linear colour, except on a day's page: many share one in Linear, so there each gets its own. */
+let paint = new Map();
+const SLOTS = [1, 2, 3, 4, 5, 6, 7, 8].map(n => `var(--p${n})`);
+const shade = id => paint.size ? paint.get(id) || "var(--rest)" : (home(id) || {}).color ? `color-mix(in oklab, ${home(id).color} 68%, var(--ink))` : "var(--rest)";
+const named = s => s.title || "Untitled, in " + s.folder.replace(/^\/.*\//, "");
+const dot = id => el("i", {className: "dot" + (id ? "" : " loose"), style: `background:${shade(id)}`});
+const card = (cls, ...kids) => el("section", {className: "card " + cls}, ...kids);
+const none = text => el("p", {className: "none", textContent: text});
+const quiet = (text, cls = "small") => el("p", {className: "quiet " + cls, textContent: text});
+function seg(label, options, now, pick) {
+  return el("div", {className: "seg", role: "group", "aria-label": label}, ...options.map(([k, text]) => {
+    const b = el("button", {textContent: text, "aria-pressed": String(k === now)}); b.onclick = () => pick(k); return b; }));
+}
+/* The panel that opens every page. learn: the guide page that explains it. side: buttons at its top right. */
+function title(kicker, title, lead, learn, ...side) {
+  return el("section", {className: "stage"}, el("div", {className: "panel"}, el("div", {className: "headline"}, el("p", {className: "kicker"}, ...[kicker || ""].flat()), side.length ? el("div", {className: "steps"}, ...side) : null), el("h1", {textContent: title, className: title.length > 22 ? "long" : ""}), lead,
+    learn ? el("a", {className: "how", href: "#/guide/" + learn, textContent: "How to read this page ›"}) : null));
+}
+/* Body measurements taken by hand: the newest of each, and the change since the first. Always all of them, whatever the range. */
+function tape(rows) {
+  const newest = k => [...rows].reverse().find(r => r[k] != null), first = k => rows.find(r => r[k] != null), tall = newest("height_cm"), one = v => (+v).toFixed(1).replace(".0", "");
+  const cards = [["waist_cm", "Waist"], ["chest_cm", "Chest"], ["arm_cm", "Right upper arm"], ["thigh_cm", "Right thigh"], ["weight_kg", "Weight"], ["height_cm", "Height"]].filter(([k]) => newest(k)).map(([k, name]) => {
+    const r = newest(k), f = first(k), cm = k !== "weight_kg", d = r[k] - f[k], bits = [short(r.day)];
+    if (cm) bits.push(one(r[k] / 2.54) + " in");
+    if (k === "waist_cm" && tall) bits.push(`${Math.round(r[k] / tall.height_cm * 100)}% of height, aim for under ${one(tall.height_cm / 2)} cm`);
+    if (f !== r && k !== "height_cm") bits.push(`${d > 0 ? "+" : d < 0 ? "−" : ""}${one(Math.abs(d))} since ${short(f.day)}`);
+    if ((r.check || []).includes(k)) bits.push("measure again to confirm");
+    return figure("s4", name, one(r[k]) + (cm ? " cm" : " kg"), bits.join(" · "));
+  });
+  return cards.length ? [sect("Body measurements", "Measured by you with a tape or scale."), el("div", {className: "bento"}, ...cards)] : [];
+}
+const under = (stage, ...kids) => { stage.firstChild.append(el("div", {className: "under tools"}, ...kids)); return stage; };
+const lead = text => el("p", {className: "lead"}, ...rich(text));
+/* **bold** and [link](#/page) in our own texts. Everything else stays plain text. */
+const rich = text => text.split(/(\*\*[^*]+\*\*|\[[^\]]+\]\([^)]+\))/).filter(Boolean).map(t => {
+  const link = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(t);
+  return link ? el("a", {className: "link", href: link[2], textContent: link[1]}) : /^\*\*/.test(t) ? el("b", {textContent: t.slice(2, -2)}) : document.createTextNode(t); });
+
+/* Small photographs in the art folder, one for each thing the site shows. Linear and Claude use their own logos. */
+const photo = name => el("img", {src: `art/p-${name}.jpg`, alt: "", draggable: false});
+/* Real logos of the services, and an icon for the ones without a logo. */
+const drawn = name => el("i", {className: "gl", style: `-webkit-mask-image:url(art/i-${name}.svg);mask-image:url(art/i-${name}.svg)`});
+const LOGOS = {"Linear": "linear.svg", "Firecrawl": "firecrawl.svg", "Gmail": "gmail.svg", "Google Calendar": "calendar.svg", "Google Drive": "drive.svg", "Google Docs": "gdocs.svg", "alphaXiv": "alphaxiv.ico", "Wispr Flow": "wispr.png", "Slack": "slack.svg", "Claude artifacts": "claude.svg", "Claude Docs": "claude.svg", "Claude Data": "claude.svg", "Meetings": "claude.svg"};
+const logo = name => LOGOS[name] ? el("img", {className: "logo", src: "art/" + LOGOS[name], alt: ""}) : el("img", {className: "logo photo", src: `art/p-${{"Web search": "ball", "Web pages": "web"}[name] || "calls"}.jpg`, alt: ""});
+const OWN = {work: "linear", wand: "claude"};
+const icon = name => OWN[name] ? el("span", {className: "icon mark-of"}, el("img", {src: `art/${OWN[name]}.svg`, alt: ""})) : el("span", {className: "icon"}, photo(name));
+
+/* Every word a newcomer may not know: [name, what it means, guide page]. Used by the ? buttons. */
+const TERMS = {
+  tokens: ["Tokens", "The small pieces of text an AI model reads and writes. A token is about four letters of English, so 1,000 tokens is roughly 750 words. More tokens means the AI read or wrote more.", "tokens"],
+  kinds: ["Kinds of tokens", "The same total, split by what the tokens were for: read again from memory, saved to memory, written by the AI, or sent fresh. Most of a big number is usually re-reading, which is the cheapest kind.", "tokens"],
+  time: ["Your time", "Time you spent working: writing to your coding agents and reading their answers, time in other apps on this Mac, and time you add by hand. Breaks are left out.", "time"],
+  agent: ["Agents worked", "How long the AI itself was busy. It is counted apart from your time. When several agents run together, each one counts, so this can be more than the hours in a day.", "time"],
+  usual: ["Your usual day", "The middle value of your working days in the 30 days before this one. It shows up once there are at least five such days.", "start"],
+  hours: ["Hour by hour", "The day from midnight to midnight. Each project has a row: the thick bar is your time, and the thin bar is its agents, thicker when several run at once. The columns below are the tokens used in each hour.", "start"],
+  project: ["Project", "A project in Linear, the app where your team plans its work. Tokens, time and connector calls are all added up per project.", "projects"],
+  result: ["Result", "How much of a project is done, counted from its issues in Linear. It can't see other results, such as money or new customers.", "projects"],
+  attention: ["Needs attention", "Worked out from Linear, new every day: a date has passed or comes within 7 days, the project is marked at risk, or nobody worked on a started project for more than 7 days.", "projects"],
+  plan: ["A plan", "Issues say what has to be done, and a milestone says what should be finished by when. Without them, nobody can see how far a project is.", "projects"],
+  milestone: ["Milestone", "A step on the way to a project's goal, with its own date and its own issues in Linear.", "projects"],
+  issue: ["Issue", "One task in Linear, with a short number such as ENG-42. A project is made of issues.", "projects"],
+  session: ["Session", "One conversation with an AI agent, from its first message to its last. Each session belongs to one project.", "projects"],
+  subagent: ["Sub-agent", "A helper the AI starts to do part of a job, such as searching. Its tokens count in the session that started it.", "tokens"],
+  request: ["Model request", "One round trip to the AI model. A single message from you can cause many, because the AI goes back and forth while it works.", "tokens"],
+  model: ["Model", "The AI that did the work, such as Opus or Haiku. Bigger models are more capable and usually cost more.", "tokens"],
+  agents: ["Coding agent", "The app you talk to, such as Claude Code or OpenCode. It uses a model to do the work.", "tokens"],
+  calls: ["Connector calls", "How often the AI used an outside service for you, such as reading a Linear issue or searching the web with Firecrawl. One action is one call.", "tokens"],
+  connector: ["Connector", "A link between an AI agent and an outside service, such as Linear, Gmail or Slack. It lets the AI read or change things there.", "tokens"],
+  sleep: ["Sleep", "How long you slept, measured by your watch. It counts on the day you woke up.", "health"],
+  score: ["Sleep score", "Garmin's mark for a night, from 0 to 100. 80 and up is good, 60 to 79 is fair, below 60 is poor.", "health"],
+  heart: ["Resting heart rate", "How often your heart beats in a minute when you are fully at rest. 60 to 100 is normal for most adults, and active people are often lower.", "health"],
+  hrv: ["Overnight HRV", "Heart rate variability: how much the time between heartbeats changes while you sleep. Compare it only with your own usual value. Higher than usual often means well rested.", "health"],
+  stress: ["Stress", "Garmin's estimate of strain on your body, from 0 to 100, worked out from your heartbeat. Up to 25 is rest, above 75 is high. Exercise and poor sleep raise it too.", "health"],
+  battery: ["Body Battery", "Garmin's estimate of your energy, from 0 to 100. Sleep and rest fill it, activity and stress drain it.", "health"],
+  steps: ["Steps", "Counted by your watch. The goal is the one set in Garmin Connect.", "health"],
+};
+function q(key) {
+  const [name, text, page] = TERMS[key], b = el("button", {className: "q", type: "button", textContent: "?", "aria-label": "What is “" + name + "”?", "aria-expanded": "false"});
+  b.onclick = e => {
+    e.preventDefault(); e.stopPropagation(); const open = b.getAttribute("aria-expanded") === "true"; closePop(); $("sources").open = $("music").open = false; if (open) return;
+    const p = el("div", {id: "pop", role: "dialog", "aria-label": name, tabIndex: -1}, el("b", {textContent: name}), text + " ", el("a", {className: "link", href: "#/guide/" + page, textContent: "Read more in the guide ›"}));
+    document.body.append(p); const r = b.getBoundingClientRect(), W = document.documentElement.clientWidth;
+    /* above the word, beside it or below it: the first place that is on the screen and leaves the number it explains in view */
+    const w = p.offsetWidth, h = p.offsetHeight, low = $("bar").offsetHeight + 8, card = b.closest(".card"), box = e => { const g = document.createRange(); g.selectNodeContents(e); return g.getBoundingClientRect(); };
+    const number = card && card.querySelector(".huge"), n = number && box(number), edge = Math.max(r.right, ...(card ? [...card.querySelectorAll(".lab, .cardtop h3, .huge, .huge + p")].map(e => box(e).right) : [])) + 12, mid = Math.max(low, Math.min(innerHeight - h - 12, r.top - 24)), x = Math.max(16, Math.min(W - w - 16, r.left - 40));
+    const fits = ([x, y]) => x >= 8 && x + w <= W - 8 && y >= low && y + h <= innerHeight - 8 && !(n && x < n.right && x + w > n.left && y < n.bottom && y + h > n.top);
+    const [left, top] = [[x, r.top - h - 10], [edge, mid], [x, r.bottom + 10], [r.right + 12, mid], ...(n ? [[x, n.bottom + 10], [x, n.top - h - 10]] : [])].find(fits) || [x, r.bottom + 10];
+    p.style.left = left + "px"; p.style.top = top + scrollY + "px";
+    b.setAttribute("aria-expanded", "true"); p.from = b; p.focus({preventScroll: true});
+  };
+  return b;
+}
+function closePop(refocus) { const p = $("pop"); if (!p) return; p.from.setAttribute("aria-expanded", "false"); if (refocus) p.from.focus({preventScroll: true}); p.remove(); }
+const h3 = (text, term) => el("h3", {}, text, term ? q(term) : null);
+const top3 = (text, name, term) => el("div", {className: "cardtop"}, h3(text, term));
+const sect = (title, text, term) => el("div", {className: "sect"}, el("h2", {}, title, term ? q(term) : null), text ? el("p", {}, ...rich(text)) : null);
+/* A long list, folded after `most` rows. What is unfolded stays so while you are on the page. */
+const unfolded = new Set();
+function list(id, rows, empty, most = 8) {
+  if (!rows.length) return none(empty);
+  const box = el("div", {}), fill = () => {
+    const all = unfolded.has(id) || rows.length <= most + 1;
+    box.replaceChildren(el("div", {className: "rows"}, ...(all ? rows : rows.slice(0, most))));
+    if (all) return;
+    const b = el("button", {className: "pill soft more", textContent: `Show all ${rows.length}`});
+    b.onclick = () => { unfolded.add(id); fill(); }; box.append(b);
+  };
+  fill(); return box;
+}
+
+const KINDS = [["cache_read", "Read again", "The conversation so far, read again. The cheapest kind.", "var(--c1)"], ["cache_write", "Saved to memory", "New text, kept so it can be read again cheaply.", "var(--c2)"],
+  ["output", "Written", "What the AI wrote, its thinking included.", "var(--c3)"], ["input", "New input", "Sent fresh and not kept.", "var(--c4)"]];
+function kinds(t) {
+  if (!t.total) return none("No tokens.");
+  return el("div", {}, el("div", {className: "stack", role: "img", "aria-label": KINDS.map(([k, n]) => `${n} ${compact(t[k])}`).join(", ")},
+    ...KINDS.filter(([k]) => t[k]).map(([k, , , c]) => el("i", {style: `flex:${t[k] / t.total} 0 0;background:${c}`}))),
+    el("div", {className: "kinds"}, ...KINDS.map(([k, name, what, c]) => el("div", {}, el("i", {style: `background:${c}`}), el("span", {textContent: name}),
+      el("b", {className: "num", textContent: compact(t[k]), title: full(t[k])}), quiet(what)))));
+}
+function bars(rows, name, value, fmt, exact) {
+  const most = Math.max(...rows.map(value), 1);
+  return el("div", {}, ...rows.map(r => el("div", {style: "margin-bottom:16px"}, el("div", {className: "head", style: "margin-bottom:6px"}, el("span", {textContent: name(r)}),
+    el("span", {className: "num quiet", textContent: fmt(value(r)), title: exact ? exact(value(r)) : ""})), el("div", {className: "meter"}, el("i", {style: `width:${value(r) / most * 100}%`})))));
+}
+
+function picker(chosen, label, first) {
+  const s = el("select", {"aria-label": label});
+  const known = [...choose]; if (chosen && !known.some(p => p.id === chosen)) known.unshift({id: chosen, name: (home(chosen) || {}).name || "No project"});
+  s.replaceChildren(...(first ? [el("option", {value: "", textContent: first})] : []), ...known.map(p => el("option", {value: p.id, textContent: p.name}))); s.value = chosen || "";
+  return s;
+}
+async function change(path, body) {
+  const r = await fetch("/api/" + path, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(body)});
+  if (!r.ok) { const e = (await r.json().catch(() => ({}))).error || r.status; $("problem").textContent = "Not saved: " + e; throw new Error(e); }
+  $("problem").textContent = ""; document.activeElement && document.activeElement.blur(); await show("change");
+}
+const projectPick = s => {
+  const p = picker(s.linear_id, "Linear project for " + (s.title || "this session"), s.linear_id ? null : "Choose a project…");
+  p.onchange = () => p.value && change("session", {session: s.session, project: p.value}).catch(() => { p.value = s.linear_id || ""; });
+  const hint = !s.linear_id && s.suggest && home(s.suggest) ? el("button", {className: "suggest", textContent: "Use " + home(s.suggest).name}) : null;
+  if (hint) { hint.title = "The project of the issues this session worked on"; hint.onclick = () => change("session", {session: s.session, project: s.suggest}).catch(() => {}); }
+  return el("div", {className: "pick"}, p, hint);
+};
+const issueTag = i => el("a", {className: "tag", href: "#/issue/" + i.key, title: i.title, textContent: i.key});
+const sessionRow = (s, note) => el("div", {className: "row r-session"},
+  el("div", {}, el("p", {className: "t"}, el("a", {href: "#/session/" + encodeURIComponent(s.session), textContent: named(s)})),
+    quiet([s.tool, when(s.start * 1000) + (s.last - s.start > 60 ? "–" + (iso(new Date(s.start * 1000)) === iso(new Date(s.last * 1000)) ? clock(new Date(s.last * 1000)) : short(iso(new Date(s.last * 1000))) + ", " + clock(new Date(s.last * 1000))) : ""), s.messages ? many(s.messages, "message") : null, s.calls ? many(s.calls, "connector call") : null, note].filter(Boolean).join(" · ")),
+    s.issues.length ? el("div", {className: "tags"}, ...s.issues.slice(0, 5).map(issueTag), s.issues.length > 5 ? el("span", {className: "tag", textContent: `+${s.issues.length - 5}`}) : null) : null),
+  projectPick(s), el("b", {className: "num", textContent: compact(s.total), title: full(s.total) + " tokens"}));
+const issueRow = (i, right) => el("a", {className: "row r-issue", href: "#/issue/" + i.key}, el("span", {className: "quiet num k", textContent: i.key}), el("span", {className: "t", textContent: i.title}), el("span", {className: "quiet small num", textContent: right ?? i.status}));
+const projectRow = (p, most, of) => el("a", {className: "row r-project", href: p.id ? "#/project/" + p.id : "#/projects"}, dot(p.id), el("span", {className: "t", textContent: p.name}),
+  el("span", {className: "num quiet", textContent: p.seconds ? brief(p.seconds) : "–"}), el("b", {className: "num", textContent: compact(p.total || 0)}), el("div", {className: "meter"}, el("i", {style: `width:${of(p) / most * 100}%;background:${shade(p.id)}`})));
+/* Tokens and your time side by side, whichever of the two a project has. */
+function joined(tokens, time) {
+  const by = new Map(tokens.map(p => [p.id, {...p, seconds: 0, agent: 0}]));
+  for (const r of time) {
+    if (!by.has(r.linear_id)) by.set(r.linear_id, {id: r.linear_id, name: r.linear, key: r.linear_key, total: 0, sessions: 0, seconds: 0, agent: 0});
+    const p = by.get(r.linear_id); p.seconds += r.seconds; p.agent += r.agent;
+  }
+  return [...by.values()].filter(p => p.total || p.seconds >= 60).sort((a, b) => b.seconds - a.seconds || b.total - a.total);
+}
+function byDay(title, days, value, o) {
+  const c = card(o.cls || ""), every = Math.max(1, Math.ceil(days.length / 6));
+  queueMicrotask(() => chart(c, Object.assign({title, kind: "bar", zero: true, ticks: tick, gap: 1, dots: true, head: ["Day", title], height: 220,
+    points: days.map((d, i) => ({x: i, label: long(d), v: value(d)})), domain: [-.5, days.length - .5], xTicks: days.map((d, i) => [i, short(d)]).filter((_, i) => (days.length - 1 - i) % every === 0)}, o)));
+  return c;
+}
+const span = (from, to) => { const out = []; for (let d = from; d <= to; d = shift(d, 1)) out.push(d); return out; };
+
+// ---------- one day ----------
+const fold = (key, name, ...kids) => { const f = el("details", {className: "fold"}, el("summary", {textContent: name}), ...kids); f.dataset.k = key; return f; };
+/* Agents that run together each count, so their hours are set against the clock. */
+function sideBySide(a) {
+  if (a.agent < 60) return null;
+  const p = lead(`Agents did **${spent(a.agent)}** of work within **${spent(a.clock)}** on the clock.` + (a.shared >= 60 ? ` For **${spent(a.shared)}** of it, two or more projects ran at once.` : ""));
+  p.className = "beside"; p.append(q("agent")); return p;
+}
+/* The day from 00:00 to 24:00: a row per project with your time and its agents, tokens per hour below. */
+function strip(d) {
+  const box = el("div", {className: "strip"}), midnight = new Date(d.day + "T00:00:00").getTime() / 1000;
+  const paint = () => {
+    const lanes = []; for (const b of d.blocks) { let l = lanes.find(l => l.id === b.linear_id); if (!l) lanes.push(l = {id: b.linear_id, name: b.linear, seconds: 0, parts: []}); l.seconds += b.seconds; const z = l.parts[l.parts.length - 1]; if (z && b.start - z.end < 240) { z.end = b.end; z.seconds += b.seconds; b.apps.forEach(a => z.apps.includes(a) || z.apps.push(a)); } else l.parts.push({start: b.start, end: b.end, seconds: b.seconds, apps: [...b.apps]}); }
+    for (const w of d.agents_at_work.lanes) { let l = lanes.find(l => l.id === w.linear_id); if (!l) lanes.push(l = {id: w.linear_id, name: w.linear, seconds: 0, parts: []}); l.agents = w.spans; l.work = w.seconds; }
+    lanes.sort((a, b) => b.seconds - a.seconds || b.work - a.work); const row = d.agents_at_work.lanes.length ? 30 : 18, top = Math.max(56, lanes.length * row + 4);
+    const W = box.clientWidth, H = top + 150, X = t => Math.max(0, Math.min(W, (t - midnight) / 86400 * W)); if (!W) return;
+    const g = svg("svg", {viewBox: `0 0 ${W} ${H}`, height: H, role: "img", "aria-label": "Your time and the agents' time by project, and tokens per hour. The lists below have the totals."}), tip = el("div", {className: "tip", hidden: true});
+    const say = (node, x, ...lines) => {
+      node.onpointerenter = node.onpointerdown = () => { tip.replaceChildren(el("b", {textContent: lines[0]}), ...lines.slice(1).filter(Boolean).map(t => el("div", {className: "quiet", textContent: t}))); tip.hidden = false; tip.style.left = Math.max(0, Math.min(W - tip.offsetWidth, x - tip.offsetWidth / 2)) + "px"; tip.style.top = (node.dataset.low ? top + 4 : +node.dataset.y + 22) + "px"; };
+      node.onpointerleave = () => { tip.hidden = true; };
+    };
+    for (let h = 0; h <= 24; h += W < 560 ? 6 : 3) { const x = h / 24 * W; g.append(svg("line", {x1: x, x2: x, y1: 0, y2: H - 22, stroke: "var(--grid)"}), svg("text", {x, y: H - 4, "text-anchor": h ? h === 24 ? "end" : "middle" : "start"}, String(h).padStart(2, "0") + ":00")); }
+    const s = d.health; if (s.sleep_start && s.sleep_end) {
+      const a = X(new Date(s.sleep_start) / 1000), b = X(new Date(s.sleep_end) / 1000);
+      if (b > a) { const r = svg("rect", {x: a, y: 0, width: b - a, height: top, rx: 12, fill: "var(--wash)"}); r.dataset.y = 10; say(r, (a + b) / 2, "Asleep", clock(new Date(s.sleep_start)) + "–" + clock(new Date(s.sleep_end))); g.append(r); if (b - a > 60) g.append(svg("text", {x: (a + b) / 2, y: top - 8, "text-anchor": "middle", "pointer-events": "none"}, "Asleep")); }
+    }
+    lanes.forEach((l, i) => { const y = i * row + 4; g.append(svg("line", {x1: 0, x2: W, y1: y + 6, y2: y + 6, stroke: "var(--grid)"}));
+      for (const b of l.parts) { const x = X(b.start), w = Math.max(4, X(b.end) - x), r = svg("rect", {x, y, width: w, height: 12, rx: Math.min(4, w / 2), fill: shade(l.id)}); r.dataset.y = y;
+        say(r, x + w / 2, l.name, `${clock(new Date(b.start * 1000))}–${clock(new Date(b.end * 1000))}, ${spent(b.seconds)}`, b.apps.join(", ")); g.append(r); }
+      for (const [from, to, n] of l.agents || []) { const x = X(from), w = Math.max(1.5, X(to) - x), hit = svg("rect", {x, y: y + 13, width: Math.max(w, 4), height: 13, fill: "transparent"}); hit.dataset.y = y + 8;
+        say(hit, x + w / 2, l.name, `${many(n, "agent")}, ${clock(new Date(from * 1000))}–${clock(new Date(to * 1000))}`); g.append(svg("rect", {x, y: y + 14, width: w, height: 2 + 3 * Math.min(n, 3), fill: shade(l.id), opacity: .8}), hit); } });
+    const most = Math.max(...d.hours.map(h => h.total), 1), base = H - 23;
+    for (const h of d.hours) { const x = h.hour / 24 * W + 2, w = W / 24 - 4, t = Math.max(2, h.total / most * 92), r = Math.min(5, w / 2, t), n = svg("path", {fill: "var(--data)", d: `M${x} ${base}V${base - t + r}Q${x} ${base - t} ${x + r} ${base - t}H${x + w - r}Q${x + w} ${base - t} ${x + w} ${base - t + r}V${base}Z`}); n.dataset.low = 1;
+      say(n, x + w / 2, compact(h.total) + " tokens", `${String(h.hour).padStart(2, "0")}:00–${String(h.hour + 1).padStart(2, "0")}:00`, compact(h.output) + " written"); g.append(n); }
+    box.replaceChildren(g, tip, el("p", {className: "legend"}, ...lanes.map(l => el("span", {}, dot(l.id), l.name))));
+  };
+  new ResizeObserver(paint).observe(box); return box;
+}
+const FROM = {hand: "Set by you", claude: "Messages to an agent", mac: ""};
+function fixTime(d) {
+  const said = el("span", {className: "quiet small", role: "status"}), rows = d.blocks.filter(b => b.seconds >= 60).reverse().map(b => {
+    const p = picker(b.linear_id, "Project from " + clock(new Date(b.start * 1000)), b.linear_id && !b.sources.includes("hand") ? null : "Not assigned");
+    if (b.sources.includes("hand")) p.append(el("option", {value: "auto", textContent: "Back to automatic"}));
+    p.onchange = () => change("time/assign", {start: b.start, end: b.end, project: p.value === "auto" || !p.value ? null : p.value, counted: true}).catch(() => {});
+    return [clock(new Date(b.start * 1000)) + "–" + clock(new Date(b.end * 1000)), spent(b.seconds), p, [...b.sources.map(s => FROM[s]), ...b.apps].filter(Boolean).join(", ")];
+  });
+  const from = el("input", {type: "time", required: true}), to = el("input", {type: "time", required: true}), p = picker("", "Project for this time", "Choose a project…");
+  p.required = true; p.append(el("option", {value: "auto", textContent: "Back to automatic"}));
+  const form = el("form", {className: "add"}, el("b", {textContent: "Add time"}), el("label", {}, "From ", from), el("label", {}, "to ", to), p, el("button", {className: "pill", textContent: "Save"}), said);
+  form.onsubmit = e => {
+    e.preventDefault(); const at = (v, day) => new Date(day + "T" + v).getTime() / 1000, start = at(from.value, d.day), late = at(to.value, shift(d.day, 1));
+    change("time/assign", {start, end: late - start <= 43200 ? late : at(to.value, d.day), project: p.value === "auto" ? null : p.value}).catch(() => {});
+  };
+  const f = el("details", {className: "fold"}, el("summary", {textContent: "See or correct this day's time"}), rows.length ? table(["When", "Time", "Project", "Counted from"], rows, 4) : null, form);
+  f.dataset.k = "fix"; return f;
+}
+function workingOn(t) {
+  const run = t.switch, off = t.stopped, p = picker("", "Project you are working on", run ? "Change to…" : "Choose a project…"), box = el("section", {className: "card working" + (run ? " on" : "")});
+  p.onchange = () => p.value && change("time/switch", {project: p.value}).catch(() => {});
+  if (!run) box.append(el("span", {}, "Working away from this Mac?"), quiet(off ? `“${off.name}” stopped by itself at ${clock(new Date(off.end * 1000))}.` : "Use this for work the tracker can't see, such as a phone call or reading on paper. Time with your agents counts by itself."), p);
+  else {
+    const stop = el("button", {className: "pill", textContent: "Stop"}); stop.onclick = () => change("time/switch", {project: null}).catch(() => {});
+    box.append(el("span", {textContent: run.name}), quiet(`Since ${clock(new Date(run.start * 1000))}, ${spent(Date.now() / 1000 - run.start)}. Stops by itself at ${clock(new Date((run.start + t.switch_max) * 1000))}.`), p, stop);
+  }
+  return box;
+}
+/* Your time on the two weeks up to this day. Each bar opens its day. */
+function recent(day, seconds, past) {
+  const by = new Map(past.map(x => [x.day, x.seconds])).set(day, seconds), days = span(shift(day, -13), day), most = Math.max(...days.map(d => by.get(d) || 0), 1);
+  return el("div", {className: "recent"}, ...days.map(d => { const v = by.get(d) || 0, text = `${long(d)}: ${spent(v)}`; return el("a", {href: "#/day/" + d, title: text, "aria-label": text, className: d === day ? "now" : ""}, el("i", {style: `height:${v ? Math.max(4, v / most * 100) : 0}%`})); }));
+}
+const figure = (cls, label, value, note, term) => card("tint " + cls, el("p", {className: "quiet lab"}, term === "connector" && LOGOS[value] ? el("span", {className: "icon mark-of"}, el("img", {src: "art/" + LOGOS[value], alt: ""})) : null, label, term ? q(term) : null), el("p", {className: "huge mid", textContent: value}), note ? quiet(note) : null);
+function against(now, past) {  // compared with your usual day, once there are enough of them
+  const seen = past.filter(v => v > 0).sort((a, b) => a - b); if (seen.length < 5 || !now) return null;
+  const usual = seen[Math.floor(seen.length / 2)], r = now / usual;
+  return el("p", {className: "quiet"}, r > 1.15 ? (r >= 2 ? `${r.toFixed(1)} times your usual day` : `${Math.round((r - 1) * 100)}% above your usual day`) : r < .85 ? `${Math.round((1 - r) * 100)}% below your usual day` : "About your usual day", q("usual"));
+}
+/* Calls per service. Each one opens to show which actions were used. */
+const toolName = t => ({WebSearch: "Searches", WebFetch: "Pages read"})[t] || t.replace(/^(firecrawl|slack)_/, "").replace(/([a-z])([A-Z])/g, "$1 $2").replace(/_/g, " ").replace(/^./, c => c.toUpperCase()).replace(/ ([A-Z])(?=[a-z])/g, (_, c) => " " + c.toLowerCase());
+function services(c, key, most = 8) {
+  const top = Math.max(...c.services.map(s => s.total), 1);
+  return list(key, c.services.map(s => { const d = el("details", {className: "svc"}, el("summary", {}, el("span", {className: "line"}, logo(s.name), el("span", {className: "name", textContent: s.name}), el("b", {className: "num", textContent: full(s.total)})), el("div", {className: "meter"}, el("i", {style: `width:${s.total / top * 100}%`}))),
+    table(["Action", "Calls"], s.tools.map(t => [toolName(t.tool), full(t.total)]))); d.dataset.k = key + s.name; return d; }), "", most);
+}
+function drawDay([d, cal, t, a], isToday) {
+  const seconds = sum(d.time.rows.map(r => r.seconds)), ps = joined(d.projects, d.time.rows), first = ps.find(p => p.id && p.id !== "none");
+  paint = new Map(ps.filter(p => p.id && p.id !== "none").slice(0, SLOTS.length).map((p, i) => [p.id, SLOTS[i]]));
+  const past = cal.days.filter(x => x.day < d.day), open = d.sessions.filter(s => !s.linear_id), D = at(d.day);
+  const go = (n, name, text) => { const b = el("button", {className: "round", textContent: text, "aria-label": name, title: name, disabled: n > 0 && d.day >= today()}); b.onclick = () => { const to = shift(d.day, n); location.hash = to === today() ? "#/today" : "#/day/" + to; }; return b; };
+  const say = d.tokens.total || seconds >= 60 ? lead(`You worked **${spent(seconds).trim()}**, and the AI used **${compact(d.tokens.total)} tokens** in ${many(d.tokens.sessions, "session")}.`) : lead(d.day > today() ? "This day hasn't happened yet." : "No work was recorded on this day.");
+  if (first && (d.tokens.total || seconds >= 60)) say.append(" Mostly on ", el("b", {textContent: first.name}), ".");
+  const most = Math.max(...ps.map(p => p.seconds), 1), mostT = Math.max(...ps.map(p => p.total), 1), timed = ps.some(p => p.seconds);
+  const tidied = d.issues.filter(i => i.bulk), touched = i => issueRow(i, DONE.includes(i.type) ? i.status : many(i.sessions.length, "session"));
+  const out = [title([isToday ? "Today, " + D.toLocaleDateString("en-GB", {weekday: "long"}) : el("a", {className: "link", href: "#/calendar/" + d.day.slice(0, 7), textContent: "‹ " + D.toLocaleDateString("en-GB", {month: "long"})}), isToday ? "" : D.toLocaleDateString("en-GB", {weekday: "long"})], D.toLocaleDateString("en-GB", {day: "numeric", month: "long"}), say, "start", go(-1, "Day before", "‹"), go(1, "Day after", "›"))];
+  if (isToday) out.push(needs(a) || "", workingOn(t));
+  out.push(el("div", {className: "bento"},
+    card("s7 tint time", top3("Your time", "time", "time"), el("p", {className: "huge", textContent: spent(seconds)}), against(seconds, past.map(x => x.seconds)), recent(d.day, seconds, past), quiet("The last 14 days. Select a bar to open that day.", "small cap")),
+    card("s5 tint tokens", top3("Tokens", "tokens", "tokens"), el("p", {className: "huge", textContent: compact(d.tokens.total), title: full(d.tokens.total)}), against(d.tokens.total, past.map(x => x.total)), d.tokens.total ? fold("kinds", "What they were used for", kinds(d.tokens)) : null),
+    card("tokens", el("div", {className: "head"}, h3("Hour by hour", "hours"), quiet("One row per project. Thick bar: you. Thin bar: its agents.")), sideBySide(d.agents_at_work), strip(d), fixTime(d)),
+    card("s6 time", el("div", {className: "head"}, h3("Projects", "project"), quiet("Your time · tokens")), list("dp", ps.map(p => projectRow(p, timed ? most : mostT, timed ? x => x.seconds : x => x.total)), "No project was worked on.", 7)),
+    card("s6 work", el("div", {className: "head"}, h3("Issues worked on", "issue"), d.completed.length ? quiet(many(d.completed.length, "issue") + " completed") : null), list("di", d.issues.filter(i => !i.bulk).map(touched), tidied.length ? "No issue was worked on by itself." : "No session touched a Linear issue.", 7),
+      tidied.length ? fold("tidied", `${full(tidied.length)} more, only updated in a big clean-up`, list("dt", tidied.map(touched), "", 7)) : null),
+    d.calls.total ? card("", el("p", {}, "The AI used outside services ", el("b", {textContent: many(d.calls.total, "time")}), `, most often ${d.calls.services[0].name}. `, el("a", {className: "how", href: "#/connectors", textContent: "All connectors ›"}))) : null),
+    sect("Sessions", "Every conversation with an AI agent on this day. The number on the right is its tokens.", "session"),
+    card("work", open.length ? el("div", {className: "head"}, el("h3", {textContent: many(open.length, "session") + " without a project"}), quiet("Choose one, and all of the session's tokens count there.")) : null,
+      list("ds", [...open, ...d.sessions.filter(s => s.linear_id)].map(s => sessionRow(s)), "No sessions.")),
+    sect("Sleep and energy", "From your Garmin watch. A short night often explains a slow day."), body(d));
+  const lists = [["Completed", d.completed], ["Due", d.due]].filter(([, l]) => l.length);
+  if (lists.length) out.push(sect("In Linear", "What your whole team finished, and what was due on this day."), el("div", {className: "bento work"}, ...lists.map(([n, l]) => card(lists.length > 1 ? "s6" : "", el("h3", {textContent: n}), list("dl" + n, l.map(i => issueRow(i)), "", 6)))));
+  return out;
+}
+function body(d) {
+  const h = d.health, start = new Date(d.day + "T00:00:00").getTime(), H = 3600e3, energy = card("s8"), word = s => s >= 90 ? "excellent" : s >= 80 ? "good" : s >= 60 ? "fair" : "poor";
+  queueMicrotask(() => chart(energy, {title: "Body Battery", term: "battery", note: "Your energy. 0 is empty, 100 is full", kind: "line", domain: [start, start + 24 * H], gap: H / 2, ticks: tick, height: 180, xTicks: [0, 6, 12, 18, 24].map(n => [start + n * H, String(n).padStart(2, "0") + ":00"]),
+    points: d.series.body_battery.map(([t, v]) => ({x: t, v, label: clock(new Date(t))})), fmt: full, zero: true, max: 100, step: 25, empty: "No Body Battery for this day.", head: ["Time", "Body Battery"]}));
+  return el("div", {className: "bento body"}, card("s4 tint", top3("Sleep", "sleep", "score"), el("p", {className: "huge", textContent: h.sleep_min != null ? brief(h.sleep_min * 60) : "–"}), quiet(h.sleep_score != null ? `Score ${h.sleep_score}, ${word(h.sleep_score)}` : h.sleep_min != null ? "" : "No sleep recorded", ""),
+    el("a", {className: "how", href: "#/health", textContent: "All health ›"})), energy);
+}
+const acts = a => table(["Activity", "Day", "Minutes", "Distance", "Heart rate", "Calories"], a.map(x => [x.name, long(x.day), x.minutes, x.distance_m ? (x.distance_m / 1000).toFixed(2) + " km" : null, x.avg_hr && full(x.avg_hr), x.calories && full(x.calories)]));
+
+// ---------- pages ----------
+const keep = {metric: "seconds", range: "30", find: "", theme: ""};
+try { Object.assign(keep, JSON.parse(localStorage.tracker || "{}"), {find: ""}); } catch (e) {}
+const save = o => { Object.assign(keep, o); try { localStorage.tracker = JSON.stringify(keep); } catch (e) {} };
+const set = o => { save(o); show("change"); };
+const RANGES = [["7", "7 days"], ["30", "30 days"], ["90", "90 days"], ["all", "All"]];
+const since = () => keep.range === "all" ? "2026-01-01" : shift(today(), 1 - keep.range);
+const rangeSeg = () => seg("Date range", RANGES, keep.range, k => set({range: k}));
+const inRange = () => keep.range === "all" ? "in all" : `in the last ${keep.range} days`;
+/* The days of the chosen range. "All" starts at the first day that has something. */
+const daysFrom = used => span(keep.range === "all" ? [...used].sort()[0] || today() : since(), today());
+const METRICS = [["seconds", "Your time", x => x.seconds, brief, "time"], ["total", "Tokens", x => x.total, compact, "tokens"], ["calls", "Connector calls", x => x.calls, full, "calls"], ["sleep", "Sleep", x => (x.health.sleep_min || 0) * 60, brief, "body"]];
+const monthOf = m => /^\d{4}-\d\d$/.test(m || "") ? m : today().slice(0, 7);
+const back2 = (href, text) => el("a", {className: "link", href, textContent: "‹ " + text});
+
+/* Which projects need you today. The server decides, in attention.py. Here the reasons only get words. */
+const ago = n => many(n, "day"), ahead = n => n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`;
+const WHY = {
+  "late deadline": r => `The project was due ${ago(r.days)} ago`, "soon deadline": r => `The project is due ${ahead(r.days)}`,
+  "late milestone": r => r.count > 1 ? `${r.count} milestones are late, the oldest by ${ago(r.days)}` : `The milestone “${r.name}” is ${ago(r.days)} late`, "soon milestone": r => `The milestone “${r.name}” is due ${ahead(r.days)}`,
+  "late issues": r => r.count > 1 ? `${r.count} issues are late, the oldest by ${ago(r.days)}` : `${r.key} is ${ago(r.days)} late`,
+  "soon health": r => `Marked “${r.health === "atRisk" ? "at risk" : "off track"}” in Linear`, "soon quiet": r => `Nobody has worked on it for ${ago(r.days)}`,
+  "plan no issues": () => "No issues yet", "plan no milestone": () => "No milestone yet", "plan all done": () => "Every issue is finished, so close the project or add what comes next",
+  "plan no next milestone": () => "Every milestone is finished, but issues are still open", "plan empty milestone": r => `The next milestone, “${r.name}”, has no issues`, "plan no date": () => "The next milestone has no date",
+};
+const whys = p => { const kinds = p.reasons.map(r => r.kind), both = kinds.includes("no issues") && kinds.includes("no milestone"); return [...(both ? p.reasons.filter(r => r.kind !== "no milestone") : p.reasons)].map(r => both && r.kind === "no issues" ? "No issues and no milestone yet" : WHY[r.level + " " + r.kind](r)); };
+const flag = level => el("span", {className: "flag " + level, textContent: level === "late" ? "Late" : "Soon"});
+const progress = (done, of) => el("div", {className: "meter"}, el("i", {style: `width:${done / of * 100}%${done ? "" : ";min-width:0"}`}));
+const needRow = p => el("a", {className: "row r-need", href: "#/project/" + p.id}, flag(p.level), el("span", {className: "t", textContent: p.name}), el("span", {className: "quiet small num", textContent: p.issues ? `${p.done} of ${many(p.issues, "issue")}` : "No issues"}), el("span", {className: "quiet small why", textContent: whys(p).slice(0, 3).join(". ") + "."}), p.issues ? progress(p.done, p.issues) : null);
+const bareRow = p => el("a", {className: "row r-bare", href: "#/project/" + p.id}, el("span", {className: "t", textContent: p.name}), el("span", {className: "quiet small num", textContent: p.seconds >= 60 ? brief(p.seconds) : p.agent >= 60 ? "agents only" : ""}), el("span", {className: "quiet small why", textContent: whys(p).join(". ") + "."}));
+function needs(a, everything) {
+  if (!a.projects.length) return null;
+  const now = a.projects.filter(p => p.level === "late" || p.level === "soon"), bare = a.projects.filter(p => p.level === "plan"), used = bare.filter(p => p.seconds >= 60 || p.agent >= 60), show = everything ? bare : used, rest = bare.length - show.length;
+  return el("div", {className: "bento work needs"},
+    card("s7", el("div", {className: "head"}, h3("Needs attention", "attention"), quiet(`${now.length} of ${many(a.projects.length, "open project")}`)), list("na" + !!everything, now.map(needRow), "Nothing is late, and nothing is due in the next 7 days.", everything ? 8 : 4)),
+    card("s5", el("div", {className: "head"}, h3(everything ? "No plan yet" : "Worked on without a plan", "plan"), quiet(everything ? many(bare.length, "project") : "Your time, last 7 days")), list("nb" + !!everything, show.map(bareRow), bare.length ? "Every project you worked on this week has a plan." : "Every open project has issues and a milestone.", everything ? 8 : 5),
+      rest > 0 ? el("p", {className: "small", style: "margin-top:16px"}, el("a", {className: "link", href: "#/projects", textContent: `${many(rest, "other project")} without a plan ›`})) : null,
+      everything && a.homeless ? quiet(`Also, ${many(a.homeless, "open issue")} in Linear ${a.homeless === 1 ? "belongs" : "belong"} to no project.`, "small cap") : null));
+}
+/* A project's reasons and milestones. */
+function plan(a, p) {
+  const x = a.projects.find(x => x.id === p.id); if (!x) return null;
+  const due = m => m.finished ? "Finished" : !m.target ? "No date" : m.target < a.day ? "Was due " + short(m.target) : "Due " + short(m.target);
+  return el("div", {className: "bento work", style: "margin-bottom:20px"},
+    x.reasons.length ? card("needs-one", el("div", {className: "head"}, el("h3", {}, x.level === "plan" ? "Not planned yet" : "Needs attention", q(x.level === "plan" ? "plan" : "attention")), x.level === "plan" ? null : flag(x.level)), el("p", {textContent: whys(x).join(". ") + "."}), el("p", {className: "small", style: "margin-top:12px"}, el("a", {className: "link", href: p.url, target: "_blank", rel: "noreferrer", textContent: "Fix it in Linear ↗"}))) : null,
+    x.milestones.length ? card("", el("div", {className: "head"}, h3("Milestones", "milestone"), quiet(`${x.milestones.filter(m => m.finished).length} of ${x.milestones.length} finished`)), list("ms", x.milestones.map(m => el("div", {className: "row r-step"}, el("span", {className: "t", textContent: m.name}), el("span", {className: "small num " + (!m.finished && m.target && m.target < a.day ? "is-late" : "quiet"), textContent: due(m)}), el("span", {className: "quiet small num", textContent: m.issues ? `${m.done} of ${many(m.issues, "issue")}` : "No issues"}), m.issues ? progress(m.done, m.issues) : null)), "", 6)) : null);
+}
+
+/* What came out of a project, as far as Linear knows: its finished issues. */
+function result(p) {
+  const own = linear.issues.filter(i => i.project === p.id && !["canceled", "duplicate"].includes(i.type)), done = own.filter(i => i.type === "completed"), day = i => iso(new Date(i.completed));
+  const fresh = done.filter(i => i.completed && day(i) >= since()).sort((a, b) => b.completed.localeCompare(a.completed)), next = own.filter(i => i.due && !DONE.includes(i.type)).sort((a, b) => a.due.localeCompare(b.due))[0];
+  if (!own.length) return card("work result", h3("Result", "result"), none("This project has no issues in Linear, so there is no result to show yet."));
+  return el("div", {className: "bento work result"}, card("s5 tint", top3("Result", "work", "result"), el("p", {className: "huge", textContent: `${full(done.length)} of ${full(own.length)}`}), quiet("issues finished", ""), el("div", {className: "meter", style: "margin-top:20px"}, el("i", {style: `width:${done.length / own.length * 100}%`})),
+      next ? el("p", {style: "margin-top:20px"}, "Next due: ", el("a", {className: "link", href: "#/issue/" + next.key, textContent: next.title}), ", " + short(next.due) + (next.due < today() ? " (late)" : "")) : null),
+    card("s7", el("div", {className: "head"}, el("h3", {textContent: keep.range === "all" ? "Finished so far" : "Finished " + inRange()}), quiet(many(fresh.length, "issue"))), list("pf", fresh.map(i => issueRow(i, short(day(i)))), keep.range === "all" ? "Nothing is finished yet." : "Nothing was finished " + inRange() + ".", 4)));
+}
+
+const PAGES = {
+  today: {theme: "tokens", load: () => Promise.all([get("/api/day?date=" + today()), get(`/api/calendar?from=${shift(today(), -30)}`), get("/api/time?from=" + today()), get("/api/attention")]), draw: d => drawDay(d, true)},
+  day: {theme: "tokens", load: day => Promise.all([get("/api/day?date=" + day), get(`/api/calendar?from=${shift(day, -30)}&to=${day}`)]), draw: (d, day) => drawDay(d, day === today())},
+
+  calendar: {
+    theme: () => (METRICS.find(x => x[0] === keep.metric) || METRICS[0])[4],
+    load: m => { const first = monthOf(m) + "-01", last = iso(new Date(+first.slice(0, 4), +first.slice(5, 7), 0)); return get(`/api/calendar?from=${first}&to=${last}`); },
+    draw: (data, m) => {
+      const first = monthOf(m) + "-01", D = at(first), days = new Map(data.days.map(d => [d.day, d])), last = new Date(D.getFullYear(), D.getMonth() + 1, 0).getDate();
+      const [metric, name, value, fmt] = METRICS.find(x => x[0] === keep.metric) || METRICS[0], most = Math.max(...data.days.map(value), 1);
+      const go = n => iso(new Date(D.getFullYear(), D.getMonth() + n, 1, 12)).slice(0, 7);
+      const step = (n, text, label) => { const b = el("button", {className: "round", textContent: text, "aria-label": label, title: label, disabled: n > 0 && go(1) > today().slice(0, 7)}); b.onclick = () => { location.hash = "#/calendar/" + go(n); }; return b; };
+      const cells = Array.from({length: (D.getDay() + 6) % 7}, () => el("i"));
+      for (let n = 1; n <= last; n++) {
+        const day = first.slice(0, 8) + String(n).padStart(2, "0"), x = days.get(day), v = x ? value(x) : 0;
+        if (day > today()) { cells.push(el("div", {className: "cell off", style: "--i:" + n}, el("b", {textContent: n}))); continue; }
+        const under = !x ? "" : metric === "sleep" ? x.health.sleep_score != null ? "Score " + x.health.sleep_score : "" : metric === "calls" ? x.service || "" : (home(x.top) || {}).name || "";
+        const c = el("a", {className: "cell" + (day === today() ? " now" : ""), style: "--i:" + n, href: day === today() ? "#/today" : "#/day/" + day, title: "Open " + long(day), "aria-label": `${long(day)}: ${v ? fmt(v) + " " + name.toLowerCase() : "nothing recorded"}`}, el("b", {textContent: n}),
+          el("div", {style: "min-width:0"}, el("p", {className: "v num", textContent: v ? fmt(v).replace(/^(\d{3})\.\dM$/, "$1M").replace(/(\d)m$/, "$1").replace(" min", "m") : ""}), under ? el("p", {className: "u", textContent: under}) : null));
+        if (v) { c.classList.add("has"); c.append(el("span", {className: "meter"}, el("i", {style: `width:${v / most * 100}%`}))); }
+        cells.push(c);
+      }
+      const total = f => sum(data.days.map(f)), slept = data.days.filter(d => d.health.sleep_min);
+      const what = {seconds: "The hours you worked. The name is the project you spent the most time on.", total: "The tokens the AI used. The name is the project you spent the most time on.", calls: "How often the AI used an outside service. The name is the service it used most.", sleep: "How long you slept, with Garmin's score. A night counts on the day you woke up."}[metric];
+      return [under(title(String(D.getFullYear()), D.toLocaleDateString("en-GB", {month: "long"}), lead("**Select any day** to see everything about it: your time, tokens, connectors, sessions and health."), "calendar", step(-1, "‹", "Month before"), step(1, "›", "Month after")), seg("What to show", METRICS.map(x => [x[0], x[1].replace("Connector calls", "Connectors")]), keep.metric, k => set({metric: k}))),
+        el("p", {className: "quiet", style: "margin-bottom:14px", textContent: what + " The bar compares the day with the month's highest."}),
+        el("div", {className: "cal"}, ...["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map(t => el("span", {textContent: t})), ...cells),
+        sect("The whole month"), el("div", {className: "bento"}, figure("s3 time", "Your time", spent(total(d => d.seconds)), many(data.days.filter(d => d.seconds >= 60).length, "day") + " with work", "time"), figure("s3 tokens", "Tokens", compact(total(d => d.total)), compact(total(d => d.output)) + " written by the AI", "tokens"),
+          figure("s3 calls", "Connector calls", full(total(d => d.calls)), "Outside services used", "calls"), figure("s3 body", "Average sleep", slept.length ? brief(sum(slept.map(d => d.health.sleep_min)) / slept.length * 60) : "–", many(slept.length, "night") + " recorded", "sleep"))];
+    }},
+
+  projects: {
+    theme: "work",
+    load: () => Promise.all([get("/api/usage?by=linear&from=" + since()), get("/api/time?from=" + since()), get("/api/sessions?from=" + since()), get("/api/attention")]),
+    draw: ([u, t, s, a]) => {
+      const all = joined(u.rows.map(r => ({id: r.linear_id, name: r.linear, key: r.linear_key, total: r.total, sessions: r.sessions})), t.rows), used = new Map(all.map(p => [p.id, p])), open = s.rows.filter(r => !r.linear_id).length;
+      const issues = id => linear.issues.filter(i => i.project === id), find = el("input", {type: "search", placeholder: "Find a project or issue", value: keep.find, "aria-label": "Find a project or issue"}), results = el("div");
+      const plans = new Map(a.projects.map(p => [p.id, p])), next = p => { const x = plans.get(p.id), m = x && x.next; return !x ? null : el("p", {className: "small " + (m && m.target && m.target < a.day ? "is-late" : "quiet"), textContent: m ? `Next: ${m.name}${m.target ? (m.target < a.day ? ", was due " : ", due ") + short(m.target) : ""}` : x.milestones.length ? "Every milestone is finished" : "No milestone yet"}); };
+      const tile = p => { const u = used.get(p.id), own = issues(p.id), left = own.filter(i => !DONE.includes(i.type)).length;
+        return el("a", {className: "card", href: "#/project/" + p.id}, el("p", {className: "quiet small", style: "display:flex;gap:8px;align-items:center"}, dot(p.id), [p.key, p.status].filter(Boolean).join(" · ")), el("h3", {textContent: p.name}),
+          quiet([u && u.sessions ? many(u.sessions, "session") : null, own.length ? `${left} of ${many(own.length, "issue")} open` : "No issues"].filter(Boolean).join(" · ")), next(p),
+          u ? el("div", {className: "pair"}, el("span", {}, el("b", {className: "num", textContent: brief(u.seconds)}), quiet("your time")), el("span", {}, el("b", {className: "num", textContent: compact(u.total)}), quiet("tokens"))) : null); };
+      const fill = () => {
+        const text = keep.find.trim().toLowerCase(), hit = x => !text || (x.name || x.title).toLowerCase().includes(text) || (x.key || "").toLowerCase().includes(text), ps = linear.projects.filter(hit);
+        const active = ps.filter(p => used.has(p.id)).sort((a, b) => used.get(b.id).seconds - used.get(a.id).seconds || used.get(b.id).total - used.get(a.id).total), rest = ps.filter(p => !used.has(p.id));
+        const found = text ? linear.issues.filter(hit).sort((a, b) => b.updated.localeCompare(a.updated)) : [];
+        results.replaceChildren(...(active.length ? [el("div", {className: "tiles"}, ...active.map(tile))] : []),
+          ...(rest.length ? [sect(active.length ? "No recorded work " + inRange() : "Projects"), card("", list("pr", rest.map(p => el("a", {className: "row r-project", href: "#/project/" + p.id}, dot(p.id), el("span", {className: "t", textContent: p.name}), el("span", {className: "quiet small", textContent: many(issues(p.id).length, "issue")}), el("span", {className: "quiet small num", textContent: p.status}))), "", 30))] : []),
+          ...(found.length ? [sect("Issues"), card("", list("pi" + text, found.map(i => issueRow(i)), "", 15))] : []), ...(ps.length || found.length ? [] : [card("", none("Nothing in Linear matches."))]));
+      };
+      find.oninput = () => { keep.find = find.value; fill(); }; fill();
+      const loose = used.get(null);
+      return [under(title("From Linear", "Projects", lead(`**${spent(sum(all.map(p => p.seconds))).trim()}** of your time and **${compact(sum(all.map(p => p.total)))} tokens** ${inRange()}. Select a project to see its issues and sessions.`), "projects"), rangeSeg(), find),
+        ...(open ? [el("a", {className: "card working", href: "#/unassigned", style: "flex-direction:row"}, el("span", {textContent: many(open, "session") + " without a project"}), el("span", {className: "quiet", textContent: loose ? compact(loose.total) + " tokens not counted for any project" : ""}), el("span", {className: "link", textContent: "Assign ›"}))] : []), needs(a, true) || "", sect("All projects"), results];
+    }},
+
+  unassigned: {theme: "work", load: () => get("/api/sessions?from=2026-01-01").then(s => Promise.all(s.rows.filter(r => !r.linear_id).map(r => get("/api/session?id=" + encodeURIComponent(r.session))))),
+    draw: d => [title(back2("#/projects", "Projects"), "Sessions without a project", lead(d.length ? "Choose a project, and all of that session's tokens, time and calls count there." : "Every session has a project."), "projects"), ...(d.length ? [card("", list("un", d.map(x => sessionRow(x.session)), "", 50))] : [])]},
+
+  project: {
+    theme: "work", load: id => Promise.all([get(`/api/project?id=${encodeURIComponent(id)}&from=${since()}`), get("/api/attention")]),
+    draw: ([d, a]) => {
+      const p = d.project, seconds = sum(d.time.map(r => r.seconds)), T = new Map(d.days.map(x => [x.day, x.total])), Y = new Map(), days = daysFrom([...d.days, ...d.time].map(x => x.day));
+      for (const r of d.time) Y.set(r.day, (Y.get(r.day) || 0) + r.seconds / 60);
+      const worked = d.issues.filter(i => i.sessions.length), rest = d.issues.filter(i => !i.sessions.length), open = rest.filter(i => !DONE.includes(i.type)), done = rest.filter(i => DONE.includes(i.type)), most = Math.max(...Y.values(), 0);
+      const row = i => issueRow(i, `${many(i.sessions.length, "session")} · ${compact(i.total)}`);
+      return [under(title([back2("#/projects", "Projects"), ...(p.key ? [dot(p.id), p.key] : []), ...(p.status ? [el("span", {className: "tag", textContent: p.status})] : []), ...(p.target ? [el("span", {className: "tag", textContent: "Due " + short(p.target)})] : []), p.url ? el("a", {className: "link", href: p.url, target: "_blank", rel: "noreferrer", textContent: "Open in Linear ↗"}) : ""], p.name, p.about ? el("p", {className: "lead", textContent: p.about}) : null, "projects"), rangeSeg()),
+        ...(p.id && p.id !== "none" ? [plan(a, p) || "", a.projects.some(x => x.id === p.id && !x.issues) ? "" : result(p)] : []),
+        el("div", {className: "bento"}, figure("s3 time", "Your time", spent(seconds), "", "time"), figure("s3 time", "Agents worked", spent(sum(d.time.map(r => r.agent))), "", "agent"), figure("s3 tokens", "Tokens", compact(d.tokens.total), `${compact(d.tokens.output)} written by the AI`, "tokens"), figure("s3 calls", "Connector calls", full(d.calls.total), d.calls.total ? "The most to " + d.calls.services[0].name : "", "calls"),
+          byDay("Your time", days, x => Y.get(x) || 0, {cls: "s6 time", fmt: m => spent(m * 60), ticks: m => !m ? "0" : m < 60 ? m + " min" : m / 60 + " h", step: most > 120 ? 60 : most > 30 ? 30 : 10, empty: ""}), byDay("Tokens", days, x => T.get(x) || 0, {cls: "s6 tokens", fmt: full, empty: ""}),
+          card("s7 tokens", h3("Kinds of tokens", "kinds"), kinds(d.tokens)), card("s5 calls", h3("Connectors used", "connector"), d.calls.total ? services(d.calls, "pk", 4) : none("No outside service was used " + inRange() + "."))),
+        sect("Issues and their sessions", "Which conversations worked on which task. A session that worked on several issues counts in full for each, so don't add the issues together.", "issue"), card("", worked.length ? list("pw", worked.map(row), "") : none("No session is linked to an issue of this project " + inRange() + ". You can link one on its session page."),
+          ...(d.elsewhere.length ? [el("h3", {style: "margin:26px 0 6px", textContent: "Issues outside this project"}), list("pe", d.elsewhere.map(row), "")] : [])),
+        ...(open.length ? [sect("Open, no sessions yet"), card("", list("po", open.map(i => issueRow(i)), ""))] : []), ...(done.length ? [sect("Closed, no sessions"), card("", list("pc", done.map(i => issueRow(i)), "", 5))] : []),
+        sect("Sessions", `${many(d.tokens.sessions, "conversation")}, with ${many(sum(d.sessions.map(s => s.messages)), "message")} from you.`, "session"), card("", list("ps", d.sessions.map(s => sessionRow(s)), "No sessions " + inRange() + ".", 12)),
+        ...(d.models.length ? [sect("Models"), card("tokens", bars(d.models, m => model(m.model), m => m.total, compact, full))] : [])];
+    }},
+
+  issue: {
+    theme: "work", load: id => get("/api/issue?id=" + encodeURIComponent(id)),
+    draw: d => { const i = d.issue, shared = d.sessions.filter(s => s.issues.length > 1).length;
+      return [title([back2(d.project ? "#/project/" + d.project.id : "#/projects", d.project ? d.project.name : "Projects"), i.key, el("span", {className: "tag", textContent: i.status}), ...(i.due ? [el("span", {className: "tag", textContent: "Due " + short(i.due)})] : []), i.url ? el("a", {className: "link", href: i.url, target: "_blank", rel: "noreferrer", textContent: "Open in Linear ↗"}) : ""], i.title,
+          lead(d.sessions.length ? `**${many(d.sessions.length, "session")}** worked on this.` : "No session is linked to this issue yet. You can link one on its session page."), "projects"),
+        ...(d.sessions.length ? [el("div", {className: "bento tokens"}, card("s4 tint", top3("Tokens in these sessions", "tokens", "tokens"), el("p", {className: "huge", textContent: compact(d.tokens.total)}), quiet(shared ? `${shared === d.sessions.length ? shared === 1 ? "The session" : "All of them" : shared + " of them"} also worked on other issues. ${d.sessions.length === 1 ? "Its" : "Their"} tokens are shown in full, so don't add issues together.` : "All for this issue.")), card("s8", h3("Kinds of tokens", "kinds"), kinds(d.tokens))),
+          sect("Sessions", "The conversations that worked on this issue, and how each was linked to it.", "session"), card("", list("is", d.sessions.map(s => sessionRow(s, how(s.how.kinds))), "", 20))] : [])]; }},
+
+  session: {
+    theme: "work", load: id => get("/api/session?id=" + encodeURIComponent(decodeURIComponent(id))),
+    draw: d => {
+      const s = d.session, add = el("input", {placeholder: "Link an issue: number or title", "aria-label": "Link an issue", style: "width:100%;margin-top:14px"}), menu = el("div", {className: "rows", style: "margin-top:6px"});
+      add.oninput = () => { const text = add.value.trim().toLowerCase(), has = new Set(s.issues.map(i => i.id));
+        menu.replaceChildren(...(text.length < 2 ? [] : linear.issues.filter(i => !has.has(i.id) && (i.key.toLowerCase().includes(text) || i.title.toLowerCase().includes(text))).sort((a, b) => (b.project === s.linear_id) - (a.project === s.linear_id) || b.updated.localeCompare(a.updated)).slice(0, 6).map(i => {
+          const b = el("a", {className: "row r-issue", href: location.hash}, el("span", {className: "quiet num k", textContent: i.key}), el("span", {className: "t", textContent: i.title}), el("span", {className: "link small", textContent: "Link"})); b.onclick = e => { e.preventDefault(); change("issue", {session: s.session, issue: i.id, on: true}).catch(() => {}); }; return b; }))); };
+      const linked = s.issues.map(i => { const x = el("button", {className: "unlink", textContent: "✕", "aria-label": "Unlink " + i.key, title: "Unlink " + i.key}); x.onclick = () => change("issue", {session: s.session, issue: i.id, on: false}).catch(() => {});
+        return el("div", {className: "row r-issue"}, el("a", {className: "quiet num k link", href: "#/issue/" + i.key, textContent: i.key}), el("div", {}, el("a", {className: "t", href: "#/issue/" + i.key, textContent: i.title}), quiet(how(i.kinds))), x); });
+      const fact = (k, v) => v ? [el("dt", {textContent: k}), el("dd", {}, v)] : [], resume = `cd '${s.path.replace(/'/g, "'\\''")}' && claude --resume ${s.session}`, A = new Date(s.start * 1000), B = new Date(s.last * 1000);
+      const copy = el("button", {className: "suggest", textContent: "Copy"}); copy.onclick = () => navigator.clipboard.writeText(resume).then(() => { copy.textContent = "Copied"; }, () => { copy.textContent = "Couldn't copy"; });
+      return [title([back2(s.linear_id && s.linear_id !== "none" ? "#/project/" + s.linear_id : "#/projects", s.linear || "Projects"), s.tool], named(s), lead(`${long(iso(A))}, ${clock(A)} to ${iso(A) === iso(B) ? "" : short(iso(B)) + ", "}${clock(B)}.`), "projects"),
+        el("div", {className: "bento"}, figure("s3 tokens", "Tokens", compact(s.total), compact(s.output) + " written by the AI", "tokens"), figure("s3 time", "Agents worked", spent(s.agent_seconds), many(s.messages, "message") + " from you", "agent"), figure("s3 tokens", "Model requests", full(s.requests), d.tokens.subagents ? compact(d.tokens.subagents) + " tokens by sub-agents" : "", "request"), figure("s3 calls", "Connector calls", full(d.calls.total), d.calls.total ? "The most to " + d.calls.services[0].name : "", "calls"),
+          card("s7", h3("Issues", "issue"), linked.length ? list("si", linked, "", 6) : none("None linked. Search below to link one."), add, menu),
+          card("s5", el("h3", {textContent: "Details"}), el("dl", {className: "facts"}, ...fact("Project", projectPick(s)), ...fact("Folder", el("span", {className: "small", textContent: s.path})), ...(s.tool.startsWith("Claude Code") ? fact("Reopen", el("span", {}, el("span", {className: "code", textContent: "claude --resume " + s.session}), copy)) : fact("Session", el("span", {className: "code", textContent: s.session}))))),
+          card("s7 tokens", h3("Kinds of tokens", "kinds"), kinds(d.tokens)), card("s5 tokens", h3("Models", "model"), bars(d.models, m => model(m.model), m => m.total, compact, full)),
+          ...(d.calls.total ? [card("calls", h3("Connectors used", "connector"), services(d.calls, "sk", 6))] : []),
+          ...(d.days.length > 1 ? [byDay("Tokens by day", span(d.days[0].day, d.days[d.days.length - 1].day), x => (d.days.find(y => y.day === x) || {}).total || 0, {cls: "tokens", fmt: full, empty: ""})] : []))];
+    }},
+
+  connectors: {
+    theme: "calls", load: () => get("/api/calls?from=" + since()),
+    draw: d => {
+      const per = new Map(); for (const s of d.services) for (const [day, n] of Object.entries(s.days)) per.set(day, (per.get(day) || 0) + n);
+      const days = daysFrom(per.keys()), busiest = [...per].sort((a, b) => b[1] - a[1])[0], most = Math.max(...d.projects.map(p => p.total), 1);
+      return [under(title("Outside services", "Connectors", lead(d.total ? `The AI called **${many(d.services.length, "service")}** a total of **${full(d.total)} times** ${inRange()}.` : `No outside service was used ${inRange()}.`), "tokens"), rangeSeg()),
+        ...(d.total ? [el("div", {className: "bento"}, figure("s4", "Calls", full(d.total), `${full(Math.round(d.total / per.size))} on an average day with calls`, "calls"), figure("s4", "Used most", d.services[0].name, `${full(d.services[0].total)} calls, ${Math.round(d.services[0].total / d.total * 100)}% of all`, "connector"), figure("s4", "Busiest day", short(busiest[0]), full(busiest[1]) + " calls"),
+            byDay("Calls per day", days, x => per.get(x) || 0, {fmt: v => many(v, "call"), empty: ""}),
+            card("s7", h3("Services", "connector"), quiet("Open one to see what the AI did there."), services(d, "cs", 20)),
+            card("s5", h3("By project", "project"), list("cp", d.projects.map(p => el(p.id && p.id !== "none" ? "a" : "div", {className: "row r-project", href: "#/project/" + p.id}, dot(p.id), el("span", {className: "t", textContent: p.name}), el("span"), el("b", {className: "num", textContent: full(p.total)}), el("div", {className: "meter"}, el("i", {style: `width:${p.total / most * 100}%`})))), "", 12))),
+          sect("Sessions with the most calls", "", "session"), card("", list("ct", d.sessions.map(s => el("a", {className: "row r-issue", style: "grid-template-columns:minmax(0,1fr) auto", href: "#/session/" + encodeURIComponent(s.session)}, el("span", {className: "t", textContent: s.title || "Untitled session"}), el("b", {className: "num", textContent: full(s.total)}))), ""))] : []),
+        sect("What is counted"), card("", el("p", {}, ...rich(`One action of the AI in an outside service is one call. That is the AI's side: a call can fetch several pages, and services count and charge in their own way. Another ${many(d.local, "call")} went to tools inside the Claude app, such as its browser, and ${d.local === 1 ? "is" : "are"} left out here.${d.since ? ` The first call in the logs on this Mac is from ${short(d.since)}.` : ""} Only calls from Claude Code are recorded.`)))];
+    }},
+
+  health: {
+    theme: "body", load: () => get("/api/garmin?from=" + (keep.range === "all" ? shift(today(), -365) : since())),
+    draw: g => {
+      const by = new Map(g.days.map(d => [d.day, d])), days = daysFrom(g.days.map(d => d.day)), real = k => days.map(d => (by.get(d) || {})[k]).filter(v => v != null), avg = k => { const v = real(k); return v.length ? sum(v) / v.length : null; };
+      const lastWith = k => [...g.days].reverse().find(d => d[k] != null), seen = g.days.map(d => d.watch_data_until).filter(Boolean).sort().pop();
+      const T = [["sleep_min", "Sleep", v => brief(v * 60), "sleep"], ["sleep_score", "Sleep score", full, "score"], ["resting_hr", "Resting heart rate", v => full(v) + " bpm", "heart"], ["hrv_night", "Overnight HRV", v => full(v) + " ms", "hrv"]];
+      const C = [["sleep_min", "Sleep", {term: "sleep", fmt: hours, ticks: m => m ? m / 60 + " h" : "0", step: 120}], ["resting_hr", "Resting heart rate", {term: "heart", kind: "line", zero: false, fmt: v => full(v) + " bpm", step: 5}], ["hrv_night", "Overnight HRV", {term: "hrv", kind: "line", zero: false, fmt: v => full(v) + " ms", step: 5}], ["steps", "Steps", {term: "steps", fmt: full}], ["stress_avg", "Average stress", {term: "stress", fmt: full, max: 100, step: 25}], ["body_battery_high", "Highest Body Battery", {term: "battery", fmt: full, max: 100, step: 25}]];
+      return [under(title("From your watch", "Health", lead(seen ? `Your watch has sent data up to **${when(seen)}**. Look for changes over days, not at one number.` : "No watch data yet."), "health"), rangeSeg()),
+        el("div", {className: "bento"}, ...T.map(([k, n, f, term]) => { const l = lastWith(k), a = avg(k); return figure("s3", n, l ? f(l[k]) : "–", l ? `${l.day === today() ? "Today" : short(l.day)}${real(k).length > 1 ? " · average " + f(a) : ""}` : "No data " + inRange(), term); }),
+          ...C.map(([k, n, o]) => byDay(n, days, d => (by.get(d) || {})[k] ?? null, Object.assign({cls: "s6", height: 190, note: real(k).length ? `${real(k).length} of ${days.length} days` : "", empty: "No watch data " + inRange() + "."}, o)))),
+        ...tape(g.body || []),
+        sect("Activities", "Workouts and walks recorded by your watch."), card("", g.activities.length ? acts(g.activities) : none("No activities " + inRange() + "."))];
+    }},
+
+  guide: {theme: k => (CHAPTERS[k] || CHAPTERS.start).theme || "tokens", load: async k => k, draw: (_, k) => drawGuide(CHAPTERS[k] ? k : "start")},
+};
+
+// ---------- the guide ----------
+const P = text => el("p", {}, ...rich(text));
+const H = text => el("h2", {textContent: text});
+const UL = (...items) => el("ul", {}, ...items.map(t => el("li", {}, ...rich(t))));
+const steps = (...items) => el("div", {className: "numbered"}, ...items.map(([head, text]) => el("div", {}, el("b", {textContent: head}), el("p", {className: "quiet"}, ...rich(text)))));
+const note = (head, text) => el("div", {className: "note"}, el("b", {textContent: head}), ...rich(text));
+const fig = (caption, ...kids) => el("div", {className: "fig"}, ...kids, caption ? quiet(caption) : null);
+const tile = (cls, name, head, text, href) => el(href ? "a" : "section", {className: "card tint s6 " + cls, ...(href ? {href} : {})}, icon(name), el("h3", {textContent: head}), el("p", {className: "quiet"}, ...rich(text)));
+const grid = (...kids) => el("div", {className: "bento"}, ...kids);
+
+/* Things to try. Each one says that its numbers are only an example. */
+function tryCache() {
+  const range = el("input", {type: "range", min: 1, max: 40, value: 12, "aria-label": "Messages in the conversation"}), out = el("div", {style: "margin-top:18px"});
+  const run = () => { const n = +range.value, fresh = n * 1000, again = 1000 * n * (n - 1) / 2, all = fresh + again;
+    out.replaceChildren(el("p", {}, "After ", el("b", {textContent: many(n, "message")}), " the total is ", el("b", {className: "num", textContent: compact(all)}), ". ", again ? `Only ${compact(fresh)} of it is new text.` : "All of it is new text."),
+      el("div", {className: "stack", role: "img", "aria-label": `${compact(again)} read again, ${compact(fresh)} new`}, ...(again ? [el("i", {style: `flex:${again / all} 0 0;background:var(--c1)`})] : []), el("i", {style: `flex:${fresh / all} 0 0;background:var(--c3)`})),
+      el("div", {className: "legend"}, el("span", {}, el("i", {className: "dot", style: "background:var(--c1)"}), "Read again"), el("span", {}, el("i", {className: "dot", style: "background:var(--c3)"}), "New text"))); };
+  range.oninput = run; run(); return fig("An example that adds 1,000 tokens of new text per message. Real sessions vary.", card("tokens", el("h3", {textContent: "Try it: make the conversation longer"}), range, out));
+}
+function tryGap() {
+  const range = el("input", {type: "range", min: 1, max: 60, value: 7, "aria-label": "Minutes between two messages"}), out = el("div", {style: "margin-top:16px"});
+  const run = () => { const n = +range.value, counts = n <= 10;
+    out.replaceChildren(el("div", {className: "stack", style: "margin:0 0 16px"}, el("i", {style: "flex:none;width:12px;background:var(--blue)"}), el("i", {style: `flex:none;width:calc((100% - 28px) * ${n / 60});background:${counts ? "color-mix(in oklab, var(--blue) 45%, var(--surface))" : "var(--wash)"}`}), el("i", {style: "flex:none;width:12px;background:var(--blue)"})),
+      el("p", {}, el("b", {textContent: `${many(n, "minute")} between two messages. `}), counts ? "All of it counts as your time, except when you left the keyboard for more than 3 minutes." : "That is a break. Only the minutes when Claude was open in front of you count.")); };
+  range.oninput = run; run(); return fig("", card("time", el("h3", {textContent: "Try it: the gap between two messages"}), range, out));
+}
+/* A number line with named zones [start, name, range in words], and where you are on it. */
+function scale(name, zones, from, to, value) {
+  const box = el("div", {className: "scale", role: "img", "aria-label": `${name}: ${zones.map(z => z[1] + " " + z[2]).join(", ")}.${value == null ? "" : ` Yours is ${value}.`}`}), w = i => `--w:${24 + i * 24}%`;
+  zones.forEach(([start], i) => box.append(el("i", {style: `flex:${(zones[i + 1] ? zones[i + 1][0] : to) - start} 0 0;${w(i)}`})));
+  if (value != null) box.append(el("b", {style: `left:${Math.max(6, Math.min(94, (value - from) / (to - from) * 100))}%`, textContent: `You: ${value}`}));
+  return el("div", {className: "card fig"}, box, el("div", {className: "legend"}, ...zones.map(([, label, range], i) => el("span", {}, el("i", {className: "dot", style: `${w(i)};background:color-mix(in oklab, var(--data) var(--w), var(--surface))`}), `${label}: ${range}`))));
+}
+const latest = k => { const d = [...(watch.days || [])].reverse().find(d => d[k] != null); return d ? d[k] : null; };
+
+const CHAPTERS = {
+  start: {name: "Start here", lead: "This site shows where your days go: your hours, your AI use and your health, side by side.", draw: () => [
+    P("In the Harry Potter books, a Pensieve is a bowl for looking back at your memories. This one is for looking back at your days. It fills itself, so you only open it when you want to know how a day or a project went."),
+    grid(tile("time", "time", "Your time", "How many hours you worked, and on what.", "#/guide/time"), tile("tokens", "tokens", "Tokens", "How much text the AI read and wrote for you.", "#/guide/tokens"), tile("work", "work", "Projects", "Your projects and tasks, taken from Linear.", "#/guide/projects"),
+      tile("body", "body", "Health", "Sleep, heart rate and energy, from your Garmin watch.", "#/guide/health")),
+    H("Reading a day"), UL("**The sentence at the top** is the whole day in one line.", "**Hour by hour** has one row per project. The thick bar is you, the thin bar is its agents. Bars above each other ran at the same time.", "**Issues worked on** leaves out issues that were only updated in a big clean-up. They are one click below.", "**Many hours, few tokens:** you mostly worked yourself. **Few hours, many tokens:** the AI worked for long stretches on its own."),
+    H("Other days"), P("In the [Calendar](#/calendar), choose what to compare at the top, then select any day to open its page."),
+    note("Nothing here can break your work.", "Reading changes nothing, and every correction can be undone. A small **?** beside a word explains it.")]},
+
+  time: {name: "Your time", theme: "time", lead: "There is no timer to start. Your time is worked out from what you do on this Mac.", draw: () => [
+    UL("**Coding agents:** the moments you send messages to Claude Code, Codex, OpenCode or OMP, and the time you spend with that agent open around them. It goes to the project of that session.", "**Other apps:** which app is in front while you use the keyboard or mouse, never window titles or what you type. It shows as **Not assigned** until you give it a project.", "**Calls and paper:** choose a project under **Working away from this Mac?** on [Today](#/today). It stops by itself after 4 hours."),
+    H("When a pause becomes a break"), tryGap(),
+    H("Your time and the agents' time"), P("These are counted apart. If three agents run together for one hour, that is three hours of their work, one hour on the clock, and at most one hour of yours. Two projects can each get 20 hours in a day this way, but the clock never passes 24."),
+    H("Correct a wrong time"), P("Open **See or correct this day's time** under the hour chart. You can change the project of a block or add missing time. **Back to automatic** undoes it.")]},
+
+  tokens: {name: "Tokens and connectors", theme: "tokens", lead: "Tokens measure how much an AI reads and writes, the way litres measure water.", draw: () => [
+    P("The AI cuts text into small pieces called **tokens**. In English, one is about four letters."),
+    H("Why the numbers get so big"), P("Each time you write, the AI reads the **whole conversation again** before it answers. So a long conversation adds up quickly, even when your own messages are short."), tryCache(),
+    H("The four kinds"), UL("**Read again:** the conversation so far. By far the biggest part, and the cheapest.", "**Saved to memory:** new text, kept so that it can be read again cheaply.", "**Written:** what the AI wrote, its thinking included. The best sign of how much work it produced.", "**New input:** text sent fresh and not kept."),
+    P("Compare projects or days with each other, because a single number says little. Tokens are not money: prices differ per model and kind."),
+    H("Connectors"), P("A connector lets an agent use another service, such as Linear, Gmail or web search. Each thing it does there is **one call**. [Connectors](#/connectors) shows them per service, day and project. Only the service, the action and the time are kept, never what was sent or came back.")]},
+
+  projects: {name: "Projects and sessions", theme: "work", lead: "Three words that fit inside each other, like folders.", draw: () => [
+    fig("One project holds issues. Each issue can have several sessions.", el("div", {className: "nest"}, el("p", {className: "small"}, el("b", {textContent: "Project"}), " · a goal, such as “New website”"),
+      el("div", {className: "nest"}, el("p", {className: "small"}, el("b", {textContent: "Issue"}), " · one task, such as “WEB-12 Write the home page”"), el("div", {className: "tags"}, ...["Session on Monday", "Session on Tuesday"].map(t => el("span", {className: "tag", textContent: t})))),
+      el("div", {className: "nest"}, el("p", {className: "small"}, el("b", {textContent: "Issue"}), " · “WEB-13 Choose the colours”"), el("div", {className: "tags"}, el("span", {className: "tag", textContent: "Session on Tuesday"}))))),
+    P("**Projects and issues come from Linear**, and Linear always decides. This site never writes to it."),
+    H("What needs attention"), P("[Today](#/today) starts with the projects that need you, worked out from Linear each time you look:"), UL("**Late:** the project, a milestone or an issue is past its date.", "**Soon:** a date comes within 7 days, the project is marked at risk or off track, or nobody has worked on a started project for more than 7 days.", "**Without a plan:** there are no issues, no milestone, or nothing in the next milestone, so progress can't be seen. Those you worked on this week come first."),
+    P("To clear a reason, change it in Linear: finish the issue, move the date or add a milestone. It disappears here after the next sync."),
+    H("A project's result"), P("A project's page starts with its result: how many of its issues are finished, and which ones lately. Compare it with the hours below it. Linear only knows about issues, so money or new customers don't show here."),
+    H("How a session gets its project"), P("A new session asks once which project it is for. Missed it, or chose the wrong one? Change it in any list of sessions on this site."),
+    H("How a session gets its issues"), UL("The AI created, changed or commented on the issue in Linear.", "You typed the issue's number, such as WEB-12, or the agent said which issue it was working on.", "You linked it yourself on the session's page."),
+    note("Don't add issues together", "A session that worked on three issues counts in full for each of them. The project's own total counts it once.")]},
+
+  health: {name: "Health", theme: "body", lead: "What your watch measures, in plain words, and where you are now.", draw: () => [
+    P("These numbers come from your Garmin watch. Your own trend over weeks tells you more than any single day."),
+    H("Sleep score"), P("One mark for the whole night, made from how long and how well you slept. Most adults need at least 7 hours."), scale("Sleep score", [[0, "Poor", "under 60"], [60, "Fair", "60 to 79"], [80, "Good", "80 to 89"], [90, "Excellent", "90 and up"]], 0, 100, latest("sleep_score")),
+    H("Resting heart rate"), P("Heartbeats per minute when you are fully at rest. For most adults 60 to 100 is normal, and active people are often lower. Several days above your own usual value can mean you are tired, stressed or getting ill."), scale("Resting heart rate", [[40, "Common in active people", "under 60"], [60, "Normal", "60 to 100"], [100, "High", "over 100"]], 40, 120, latest("resting_hr")),
+    H("Stress"), P("Worked out from small changes between your heartbeats. It means strain on your body, not only worry. A hard workout or a bad night raises it too."), scale("Stress", [[0, "Rest", "0 to 25"], [26, "Low", "26 to 50"], [51, "Medium", "51 to 75"], [76, "High", "76 to 100"]], 0, 100, latest("stress_avg")),
+    H("Body Battery"), P("Your energy, like the battery of a phone, from 0 to 100. Sleep fills it, and activity and stress drain it. A high number in the morning means you recovered well."),
+    H("Overnight HRV"), P("Heart rate variability: how much the time between heartbeats changes while you sleep. Everyone's normal is different, so compare it only with your own. Well below your usual for some days often means you need rest."),
+    note("This is not medical advice.", "A watch gives estimates. If a number worries you or you feel unwell, talk to a doctor."), quiet("Ranges: Garmin for sleep score and stress, the American Heart Association and Mayo Clinic for resting heart rate.")]},
+
+  help: {name: "Data and problems", theme: "work", lead: "Where the numbers come from, and what to do when one looks wrong.", draw: () => [
+    el("div", {className: "card"}, table(["What", "Comes from", "Checked"], [["Tokens, connector calls", "The logs your AI agents keep on this Mac", `Every ${server.scan_every_seconds || 10} seconds`], ["Your time", "Your messages and the app in front", `Every ${server.scan_every_seconds || 10} seconds`], ["Projects and issues", "Linear, read-only", `Every ${(server.linear || {}).every_minutes || 5} minutes`], ["Health", "Your watch, through Garmin", `Every ${(server.garmin || {}).every_minutes || 15} minutes`]], 3)),
+    P("Everything stays on this Mac, and the site opens only here. **Sync now** checks everything at once. The text beside it shows each source, and a red dot there means something needs you."),
+    H("When something looks wrong"), el("div", {className: "faq"}, ...[
+      ["A session has no project", "Open [Projects](#/projects) and press **Assign**, or choose the project in any list of sessions. All its tokens, time and calls move there at once."],
+      ["My time is too low, too high or on the wrong project", "Open the day, then **See or correct this day's time**. Time away from this Mac isn't seen, and neither are messages in chat apps or cloud sessions."],
+      ["Health data is old or missing", "Open Garmin Connect on your phone so that the watch can send its data, then press **Sync now**. Nights without the watch stay empty."],
+      ["A new Linear project isn't here", "Press **Sync now**. If it still isn't there, select the update time at the top right and look at the line for Linear."],
+      ["An old day is empty", "Claude Code deletes old conversation logs after a while, usually 30 days. What the tracker has counted stays, but logs deleted before it started can't be recovered."],
+      ["The site doesn't open", "It starts by itself when you log in to this Mac. If it doesn't, open Terminal in the `pensieve` folder and run `python3 tracker.py login-on`."]].map(([ask, answer], n) => { const d = el("details", {}, el("summary", {textContent: ask}), el("div", {}, ...answer.split(/(`[^`]+`)/).flatMap(t => t[0] === "`" ? [el("code", {textContent: t.slice(1, -1)})] : rich(t)))); d.dataset.k = "faq" + n; return d; })),
+    H("Music"), P("It starts softly the first time you click anywhere. Press the note at the top to stop it, change the volume, or choose a song file you own. Your file stays in this browser, and your choice is remembered."),
+    quiet("“Dance of the Sugar Plum Fairy” by Tchaikovsky, recorded by Kevin MacLeod."), P("From [incompetech.com](https://incompetech.com), under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)."),
+    H("Pictures"), quiet("The castle was photographed at Universal Studios by Jonathan Ikemura (night) and Yu (day). The hourglass is by Yosuke Ota, the quill by Elaine Howlin, the snowy owl by Manoj Balotia, the watch by Yevhenii Dubrovskyi, the magnifying glass by Angelo Casto and the globe by Arpit Rastogi, all from Unsplash. The skies and candles are from Poly Haven. The signs on the music player are from Phosphor. The logos belong to their companies.")]},
+};
+function drawGuide(k) {
+  const keys = Object.keys(CHAPTERS), at = keys.indexOf(k), c = CHAPTERS[k], toc = el("div", {className: "toc", role: "navigation", "aria-label": "Chapters"});
+  for (const x of keys) { toc.append(el("a", {href: "#/guide/" + x, textContent: CHAPTERS[x].name, ...(x === k ? {"aria-current": "page"} : {})})); }
+  const next = (x, text) => x ? el("a", {className: "card", href: "#/guide/" + x}, quiet(text), el("b", {textContent: CHAPTERS[x].name})) : el("span");
+  queueMicrotask(() => { const on = toc.querySelector("[aria-current]"); if (toc.scrollWidth > toc.clientWidth) toc.scrollLeft = on.offsetLeft - 24; });
+  return [title(`Guide · ${at + 1} of ${keys.length}`, c.name, lead(c.lead)), el("div", {className: "book"}, toc, el("div", {}, el("article", {className: "read"}, ...c.draw()), el("div", {className: "onward"}, next(keys[at - 1], "Before"), next(keys[at + 1], "Next"))))];
+}
+
+// ---------- loading ----------
+async function get(path) {
+  const r = await fetch(path); if (r.ok) return r.json();
+  throw new Error((await r.json().catch(() => ({}))).error || r.status);
+}
+const route = () => { const [name, ...rest] = location.hash.slice(2).split("/"); return PAGES[name] ? [name, rest.join("/")] : ["today", ""]; };
+let turn = 0, last = "", busy = false;
+/* why: "go" a new page, "change" something you changed, "tick" just newer numbers, which never disturb what you are doing */
+async function show(why) {
+  const mine = ++turn, [name, arg] = route(), page = $("page");
+  try {
+    const synced = (server.linear || {}).synced;
+    server = await get("/api/health");
+    if (!linear.synced || synced !== server.linear.synced) { linear = await get("/api/linear"); ALL = new Map(linear.projects.map(p => [p.id, p])); }
+    const [data, t, g] = await Promise.all([PAGES[name].load(arg), get(`/api/time?from=${today()}`), get("/api/garmin?from=" + shift(today(), -2))]);
+    if (mine !== turn) return;
+    choose = t.projects; watch = g; mac = t.mac; sources();
+    const text = JSON.stringify(data) + (name === "guide" ? "" : linear.synced);
+    if (why === "tick" && (text === last || $("pop") || page.contains(document.activeElement) && /SELECT|INPUT|TEXTAREA/.test(document.activeElement.tagName) || page.querySelector("details[open], .tip:not([hidden])"))) return;
+    last = text;
+    const opened = why === "go" ? [] : [...page.querySelectorAll("details[open][data-k]")].map(d => d.dataset.k), y = scrollY;
+    if (why === "go") unfolded.clear();
+    closePop();
+    const theme = PAGES[name].theme; page.dataset.page = name; page.className = (typeof theme === "function" ? theme(arg) : theme) + (why === "go" ? " enter" : "");
+    paint = new Map();
+    page.replaceChildren(...PAGES[name].draw(data, arg));
+    for (const k of opened) page.querySelectorAll(`details[data-k="${k}"]`).forEach(d => { d.open = true; });
+    if (why === "go") scrollTo(0, back ? spots[location.hash] || 0 : 0); else scrollTo(0, y);
+    if (why === "go" && !back) arrive(page);
+    back = false;
+    document.querySelectorAll("nav a").forEach(a => { const at = {day: "calendar", project: "projects", issue: "projects", session: "projects", unassigned: "projects"}[name] || name; a.hash === "#/" + at ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); }); if (why === "go") $("sources").open = $("music").open = false; marker();
+    const h = page.querySelector("h1"); document.title = (h ? h.textContent.replace(/\.$/, "") + " · " : "") + "Pensieve";
+    if (!/^Not saved/.test($("problem").textContent)) $("problem").textContent = "";
+  } catch (e) {
+    if (mine !== turn) return;
+    $("problem").textContent = e instanceof TypeError && /fetch|load/i.test(e.message) ? "Can't reach the tracker on this Mac. Trying again." : "Something went wrong: " + e.message;
+    if (why === "go") page.replaceChildren(title(el("a", {className: "link", href: "#/today", textContent: "‹ Today"}), "Nothing here"));
+  }
+}
+/* Cards further down fade in when you reach them. Only on a page you just opened, never when numbers refresh. */
+let watching = null;
+function arrive(page) {
+  if (watching) watching.disconnect();
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  watching = new IntersectionObserver(all => { for (const e of all) if (e.isIntersecting) { watching.unobserve(e.target); e.target.classList.replace("wait", "in"); } }, {rootMargin: "0px 0px -40px"});
+  for (const c of page.querySelectorAll(".card, .sect")) if (c.getBoundingClientRect().top > innerHeight && !c.parentElement.closest(".wait")) { c.classList.add("wait"); watching.observe(c); }
+}
+function marker() {  // keeps the current page in view when the menu is too narrow to show every page
+  const a = document.querySelector("nav a[aria-current]"), n = a && a.parentElement;
+  if (a && (a.offsetLeft < n.scrollLeft || a.offsetLeft + a.offsetWidth > n.scrollLeft + n.clientWidth - 36)) n.scrollLeft = a.offsetLeft - 60;
+}
+addEventListener("resize", marker);
+const dark = () => keep.theme ? keep.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+function look() {
+  if (keep.theme) document.documentElement.dataset.theme = keep.theme;
+  document.documentElement.dataset.mode = dark() ? "dark" : "light";
+  const b = $("theme"), text = dark() ? "Switch to light colours" : "Switch to dark colours"; b.replaceChildren(photo(dark() ? "day" : "night")); b.title = text; b.setAttribute("aria-label", text);
+}
+$("theme").onclick = () => { save({theme: dark() ? "light" : "dark"}); look(); };
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", look); look();
+function sources() {
+  const g = watch.sync || {}, sets = Object.values(g.datasets || {}), l = server.linear, checked = sets.map(v => v.last_ok).filter(Boolean).sort().pop(), seen = watch.days.map(d => d.watch_data_until).filter(Boolean).sort().pop();
+  const wrong = new Set(sets.map(v => v.error).filter(Boolean)), item = (name, text, ...more) => el("li", {}, el("b", {textContent: name}), quiet(text), ...more);
+  const bad = [server.error && "Tokens: " + server.error, ...(server.warnings || []), mac && mac.error && "Mac activity isn't being recorded: " + mac.error, g.error, ...wrong, l.error].filter(Boolean), late = seen && Date.now() - new Date(seen) > 12 * 3600e3;
+  $("sources").querySelector("ul").replaceChildren(
+    item("Tokens, time and connectors", server.last_scan ? `Counted ${when(server.last_scan)}, every ${server.scan_every_seconds} seconds.` : "Counting…"),
+    item("Garmin", g.key_saved === false ? "No key saved." : `Checked ${checked ? when(checked) : "never"}, every ${g.every_minutes} minutes. Watch data until ${seen ? when(seen) : "unknown"}.`, late ? quiet("The watch hasn't sent anything newer. Open Garmin Connect on your phone.") : null),
+    item("Linear", l.live ? `Checked ${when(l.synced * 1000)}, every ${l.every_minutes} minutes.` : l.synced ? `A copy from ${when(l.synced * 1000)}. It doesn't update by itself yet.` : "Not loaded yet.", l.key_saved ? null : el("p", {className: "small", style: "margin-top:6px"}, "To keep it live, save a read-only key in Terminal: ", el("code", {textContent: "python3 linear.py key"}))),
+    ...(bad.length ? [item("Needs attention", bad.join(" "))] : []));
+  const s = $("sources").querySelector("summary"); s.className = bad.length || late ? "bad" : ""; if (!busy) s.textContent = "Updated " + (server.last_scan ? clock(new Date(server.last_scan)) : "…");
+}
+/* Music. Browsers stay silent until you click, so it starts with the first click, and only if you haven't stopped it before. */
+const song = new Audio(), box = $("music"); song.loop = true; song.preload = "none"; let fading = 0, begun = false;
+const loud = () => (keep.loud == null ? 30 : keep.loud) / 100;
+function fade(to, done) { clearInterval(fading); const from = song.volume; let n = 0; fading = setInterval(() => { n++; song.volume = Math.min(1, Math.max(0, from + (to - from) * n / 24)); if (n === 24) { clearInterval(fading); if (done) done(); } }, 40); }
+function player() { const on = !song.paused; box.toggleAttribute("data-on", on); $("play").replaceChildren(drawn(on ? "pause" : "play")); $("play").setAttribute("aria-label", on ? "Stop the music" : "Play the music"); }
+async function sing() { song.volume = 0; try { await song.play(); fade(loud()); } catch (e) { if (e.name !== "NotAllowedError" && e.name !== "AbortError") $("by").textContent = "This file can't be played. Choose another one."; } player(); }
+const shelf = work => new Promise((ok, no) => { const r = indexedDB.open("pensieve", 1); r.onupgradeneeded = () => r.result.createObjectStore("song"); r.onerror = () => no(r.error); r.onsuccess = () => { const q = work(r.result.transaction("song", "readwrite").objectStore("song")); q.onsuccess = () => { ok(q.result); r.result.close(); }; q.onerror = () => { no(q.error); r.result.close(); }; }; });
+function load(file) { if (song.src.startsWith("blob:")) URL.revokeObjectURL(song.src); song.src = file ? URL.createObjectURL(file) : "art/theme.mp3"; $("song").textContent = file ? file.name.replace(/\.[^.]+$/, "") : "Dance of the Sugar Plum Fairy"; $("by").textContent = file ? "Your own file" : "Tchaikovsky, played by Kevin MacLeod"; $("first").hidden = !file; }
+box.querySelector("summary").append(drawn("music")); $("loud").value = loud() * 100; load(null); player();
+const ready = shelf(s => s.get("own")).then(f => { if (f && song.paused) load(f); }, () => {});
+$("play").onclick = () => { if (song.paused) { save({music: true}); sing(); } else { save({music: false}); fade(0, () => { song.pause(); player(); }); } };
+$("loud").oninput = e => { clearInterval(fading); save({loud: +e.target.value}); song.volume = loud(); };
+$("own").onchange = async e => { const f = e.target.files[0]; if (!f) return; load(f); save({music: true}); sing(); e.target.value = ""; try { await shelf(s => s.put(f, "own")); } catch { $("by").textContent = "Playing, but it couldn't be kept for next time."; } };
+$("first").onclick = () => { shelf(s => s.delete("own")).catch(() => {}); load(null); save({music: true}); sing(); };
+addEventListener("pointerdown", async e => { if (box.open && !box.contains(e.target)) box.open = false; if (begun || keep.music === false || box.contains(e.target)) return; begun = true; await ready; if (song.paused) sing(); });
+$("sync").onclick = async () => {
+  const b = $("sync"), s = $("sources").querySelector("summary"); b.disabled = busy = true; b.textContent = "Syncing…";
+  try {
+    const r = await fetch("/api/sync", {method: "POST", headers: {"Content-Type": "application/json"}, body: "{}"}); if (!r.ok) throw new Error(r.status);
+    for (let i = 0; i < 90; i++) { await new Promise(r => setTimeout(r, 1000)); const h = await get("/api/health"); if (!h.busy && !h.garmin.busy && !h.linear.busy) break; }
+    busy = false; await show("change"); b.textContent = "Synced"; await new Promise(r => setTimeout(r, 1500));
+  } catch (e) { $("problem").textContent = "Couldn't sync: " + e.message; }
+  busy = false; b.disabled = false; b.textContent = "Sync now";
+};
+document.addEventListener("click", e => { if (!$("sources").contains(e.target)) $("sources").open = false; if ($("pop") && !$("pop").contains(e.target)) closePop(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { $("sources").open = $("music").open = false; closePop(true); } });
+history.scrollRestoration = "manual";
+const spots = {}; let back = false, here = location.hash;  // so Back returns to where you were on the page
+addEventListener("scroll", () => { spots[here] = scrollY; }, {passive: true});
+addEventListener("popstate", () => { back = location.hash in spots && !clicked; clicked = false; });
+let clicked = false; document.addEventListener("click", e => { if (e.target.closest("a[href^='#'], .steps .round")) { clicked = true; setTimeout(() => { clicked = false; }, 300); } }, true);
+addEventListener("hashchange", () => { here = location.hash; show("go"); });
+show("go");
+setInterval(() => { if (!document.hidden && !busy) show("tick"); }, 15000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) show("tick"); });
+</script>
+</body>
+</html>
